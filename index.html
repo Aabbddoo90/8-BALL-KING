@@ -22,21 +22,21 @@ input[type=range]{flex:1;accent-color:var(--gold);min-width:45px}
 .help{position:fixed;z-index:2;top:60px;left:12px;max-width:220px;color:#d8e0efaa;font-size:11px;line-height:1.5;pointer-events:none}
 
 
-#power-control{position:fixed;z-index:5;right:18px;top:50%;transform:translateY(-50%);height:230px;width:42px;display:flex;align-items:center;justify-content:center;touch-action:none;user-select:none}
-#power-rail{position:absolute;width:12px;height:100%;border:2px solid #d9b45caa;border-radius:12px;background:linear-gradient(180deg,#f1d17a55,#172238dd 55%,#172238dd);box-shadow:0 4px 16px #0009}
+#power-control{position:fixed;z-index:5;right:10px;top:50%;transform:translateY(-50%);height:270px;width:58px;display:flex;align-items:center;justify-content:center;touch-action:none;user-select:none;border:1px solid #d9b45c55;border-radius:20px;background:linear-gradient(180deg,#151b2beF,#080d18f2);box-shadow:0 8px 26px #0009,inset 0 0 18px #d9b45c12}#power-control:before{content:'SHOT';position:absolute;bottom:-23px;left:50%;transform:translateX(-50%);font-size:9px;letter-spacing:1.5px;color:#d9b45c;white-space:nowrap}
+#power-rail{position:absolute;width:12px;height:82%;border:2px solid #d9b45caa;border-radius:12px;background:linear-gradient(180deg,#f1d17a55,#172238dd 55%,#172238dd);box-shadow:0 4px 16px #0009}
 #power-knob{position:absolute;left:50%;bottom:0;width:28px;height:28px;margin-left:-14px;border-radius:50%;background:linear-gradient(145deg,#ffe6a4,#b47a27);border:2px solid #fff8;box-shadow:0 3px 10px #000b;pointer-events:none}
-#power-label{position:absolute;top:-24px;left:50%;transform:translateX(-50%);font-size:10px;font-weight:900;letter-spacing:1px;color:#f0d18a}
-@media(max-width:700px){#power-control{right:8px;height:190px;width:34px}#power-knob{width:25px;height:25px;margin-left:-12.5px}}
+#power-label{position:absolute;top:12px;left:50%;transform:translateX(-50%);font-size:10px;font-weight:900;letter-spacing:1px;color:#f0d18a}
+@media(max-width:700px){#power-control{right:6px;height:210px;width:46px}#power-knob{width:25px;height:25px;margin-left:-12.5px}}
 @media(max-width:700px){.help{top:56px;max-width:165px;font-size:10px}.bottom{bottom:8px;left:8px;width:min(270px,calc(100% - 86px));padding:8px}.pill{padding:7px 10px}.row{gap:7px}}
-@media(orientation:portrait){.help{max-width:135px}#power-control{height:34vh;min-height:170px}}
+@media(orientation:portrait){.help{max-width:135px}#power-control{height:28vh;min-height:170px}}
 </style>
 </head>
 <body>
 <div id="game"></div>
 <div class="top"><div class="brand">♛ 8 BALL KING</div><div class="pill" id="turn">YOUR TURN · SOLIDS / STRIPES</div></div>
-<div class="help">TOUCH THE TABLE TO SET AIM. DRAG THE POWER CONTROL, THEN RELEASE TO SHOOT.</div>\n<div id="power-control" aria-label="Shot power"><div id="power-label">POWER</div><div id="power-rail"></div><div id="power-knob"></div></div>
+<div class="help">GRAB AND DRAG THE CUE STICK TO AIM. PULL THE SIDE POWER SLIDER AND RELEASE TO SHOOT.</div>\n<div id="power-control" aria-label="Shot power"><div id="power-label">POWER</div><div id="power-rail"></div><div id="power-knob"></div></div>
 <div class="bottom">
- <div class="row"><div id="status">Break shot — drag to aim and release to shoot.</div><button id="reset" class="secondary">↻</button></div>
+ <div class="row"><div id="status">Break shot — grab the cue stick to aim.</div><button id="reset" class="secondary">↻</button></div>
  <div class="row"><label for="sideSpin">SIDE</label><input id="sideSpin" type="range" min="-100" max="100" value="0"><span id="sideSpinVal">0</span><label for="topSpin">TOP</label><input id="topSpin" type="range" min="-100" max="100" value="0"><span id="topSpinVal">0</span></div>
 </div>
 <script type="importmap">
@@ -144,21 +144,33 @@ if(hitBall){
 }else{ghostRing.visible=false;objectPath.visible=false;cuePath.visible=false}
 cue.visible=!moving;aimLine.visible=!moving;ghostRing.visible=!moving&&!!hitBall;objectPath.visible=!moving&&!!hitBall}
 function pointFromEvent(e){const r=renderer.domElement.getBoundingClientRect();pointer.x=((e.clientX-r.left)/r.width)*2-1;pointer.y=-((e.clientY-r.top)/r.height)*2+1;raycaster.setFromCamera(pointer,camera);raycaster.ray.intersectPlane(plane,hit);return {x:hit.x,z:hit.z}}
-// Reference-style match view: fixed overhead framing with no manual zoom gestures.
-let tablePointer=null;
+// Aim control is performed by grabbing the visible cue stick itself.
+let tablePointer=null, cueDragActive=false;
+function pointerOnCue(e){
+ const rect=renderer.domElement.getBoundingClientRect();
+ const axis=new THREE.Vector3(0,1,0).applyQuaternion(cue.quaternion).normalize();
+ const a=cue.position.clone().addScaledVector(axis,-1.5).project(camera);
+ const b=cue.position.clone().addScaledVector(axis,1.5).project(camera);
+ const ax=rect.left+(a.x+1)*rect.width/2, ay=rect.top+(1-a.y)*rect.height/2;
+ const bx=rect.left+(b.x+1)*rect.width/2, by=rect.top+(1-b.y)*rect.height/2;
+ const px=e.clientX,py=e.clientY,dx=bx-ax,dy=by-ay;
+ const t=Math.max(0,Math.min(1,((px-ax)*dx+(py-ay)*dy)/(dx*dx+dy*dy||1)));
+ return Math.hypot(px-(ax+t*dx),py-(ay+t*dy))<24;
+}
 renderer.domElement.addEventListener('pointerdown',e=>{
  if(!e.isPrimary||currentPlayer!==0||aiThinking||moving||gameOver)return;
- if(ballInHand){tablePointer=e.pointerId;renderer.domElement.setPointerCapture(e.pointerId);setAimFromPoint(pointFromEvent(e));return}
- tablePointer=e.pointerId;renderer.domElement.setPointerCapture(e.pointerId);
- // Choose the direction by touching the playing surface; the in-table cue rotates around the cue ball.
+ if(ballInHand){tablePointer=e.pointerId;cueDragActive=false;renderer.domElement.setPointerCapture(e.pointerId);setAimFromPoint(pointFromEvent(e));return}
+ // Ignore touches on the table cloth: the user must grab the cue stick to rotate it.
+ if(!pointerOnCue(e))return;
+ tablePointer=e.pointerId;cueDragActive=true;renderer.domElement.setPointerCapture(e.pointerId);
  setAimFromPoint(pointFromEvent(e));
 });
 renderer.domElement.addEventListener('pointermove',e=>{
  if(e.pointerId!==tablePointer||moving)return;
- setAimFromPoint(pointFromEvent(e));
+ if(cueDragActive||ballInHand)setAimFromPoint(pointFromEvent(e));
 });
-renderer.domElement.addEventListener('pointerup',e=>{if(e.pointerId===tablePointer)tablePointer=null});
-renderer.domElement.addEventListener('pointercancel',e=>{if(e.pointerId===tablePointer)tablePointer=null});
+renderer.domElement.addEventListener('pointerup',e=>{if(e.pointerId===tablePointer){tablePointer=null;cueDragActive=false}});
+renderer.domElement.addEventListener('pointercancel',e=>{if(e.pointerId===tablePointer){tablePointer=null;cueDragActive=false}});
 
 const powerControl=document.getElementById('power-control');
 const powerKnob=document.getElementById('power-knob');
