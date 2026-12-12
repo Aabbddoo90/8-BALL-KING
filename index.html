@@ -52,7 +52,7 @@ camera.position.set(0,14,0.01);camera.up.set(0,0,-1);camera.lookAt(0,0,0);
 let cameraBaseH=6, cameraZoom=1, targetZoom=1, userZoom=1, cameraX=0, cameraZ=0, targetCameraX=0, targetCameraZ=0;
 function applyCameraFrustum(){const a=innerWidth/innerHeight,h=cameraBaseH/cameraZoom;camera.left=-h*a/2;camera.right=h*a/2;camera.top=h/2;camera.bottom=-h/2;camera.updateProjectionMatrix();}
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;host.appendChild(renderer.domElement);
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;host.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xddeaff,0x26301f,2.0));
 const key=new THREE.DirectionalLight(0xffffff,2.4);key.position.set(-3,9,5);key.castShadow=true;key.shadow.mapSize.set(1024,1024);scene.add(key);
 const tableW=9.4,tableH=4.9,ballR=.145,rail=.34;
@@ -111,15 +111,15 @@ function numberTexture(n){
 const balls=[];let cueBall=null;let aiming=false;let aimDir=new THREE.Vector2(1,0);let shotPower=.55;let moving=false;let gameOver=false;let dragging=false;let playerGroup=null;let pocketedSolids=0;let pocketedStripes=0;let shotPocketed=[];let cueScratch=false;let currentPlayer=0;let ballInHand=false;let aiThinking=false;let aiExecuting=false;let firstContact=null;let railAfterContact=false;let breakShot=true;
 function makeBall(n,x,z){
  const isStripe=n>=9&&n<=15;
- const mat=new THREE.MeshStandardMaterial({color:isStripe?0xf5f2e9:colors[n],roughness:.19,metalness:.025});
+ const mat=new THREE.MeshStandardMaterial({color:isStripe?0xf5f2e9:colors[n],roughness:.12,metalness:.035,clearcoat:.72,clearcoatRoughness:.12});
  const mesh=new THREE.Mesh(sphereGeo,mat);mesh.position.set(x,ballR+.07,z);mesh.castShadow=true;mesh.receiveShadow=true;ballGroup.add(mesh);
- if(isStripe){const band=new THREE.Mesh(stripeGeo,new THREE.MeshStandardMaterial({color:colors[n],roughness:.22}));band.rotation.x=Math.PI/2;band.position.y=0;mesh.add(band)}
+ if(isStripe){const band=new THREE.Mesh(stripeGeo,new THREE.MeshStandardMaterial({color:colors[n],roughness:.14,metalness:.025,clearcoat:.65,clearcoatRoughness:.12}));band.rotation.x=Math.PI/2;band.position.y=0;mesh.add(band)}
  if(n>0){const decal=new THREE.Mesh(numberGeo,new THREE.MeshBasicMaterial({map:numberTexture(n),transparent:true,depthWrite:false}));decal.rotation.x=-Math.PI/2;decal.position.y=ballR*.985;mesh.add(decal)}
  const b={n,x,z,vx:0,vz:0,spinSide:0,spinTop:0,mesh,active:true};balls.push(b);if(n===0)cueBall=b;return b
 }
 function rack(){currentPlayer=0;ballInHand=false;firstContact=null;railAfterContact=false;breakShot=true;balls.splice(0,balls.length);while(ballGroup.children.length)ballGroup.remove(ballGroup.children[0]);playerGroup=null;pocketedSolids=0;pocketedStripes=0;shotPocketed=[];cueScratch=false;makeBall(0,-3.15,0);const order=[1,9,2,10,8,3,11,4,12,5,13,6,14,7,15];let idx=0;for(let row=0;row<5;row++){for(let col=0;col<=row;col++){const n=order[idx++];makeBall(n,2.65+row*.255,-(row*.255)/2+col*.255)}}aimDir.set(1,0);gameOver=false;document.getElementById('status').textContent='Break shot — aim and take your shot.';document.getElementById('turn').textContent='YOUR TURN · BREAK';}
 rack();
-const cueMat=new THREE.MeshStandardMaterial({color:0xc99b58,roughness:.3});
+const cueMat=new THREE.MeshStandardMaterial({color:0xc99b58,roughness:.22,metalness:.12,clearcoat:.55,clearcoatRoughness:.18});
 const cue=new THREE.Mesh(new THREE.CylinderGeometry(.035,.055,3.0,12),cueMat);cue.rotation.x=Math.PI/2;scene.add(cue);
 const lineMat=new THREE.LineBasicMaterial({color:0xffe3a0,transparent:true,opacity:.8});
 const aimLineGeo=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]);const aimLine=new THREE.Line(aimLineGeo,lineMat);scene.add(aimLine);
