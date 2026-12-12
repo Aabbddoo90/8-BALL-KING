@@ -26,7 +26,7 @@ input[type=range]{flex:1;accent-color:var(--gold);min-width:60px}
 <body>
 <div id="game"></div>
 <div class="top"><div class="brand">♛ 8 BALL KING</div><div class="pill" id="turn">YOUR TURN · SOLIDS / STRIPES</div></div>
-<div class="help">Drag from the cue ball to aim. Release to shoot. Adjust shot power below.</div>
+<div class="help">TO AIM: drag on the table from the cue ball. Set power, then tap SHOOT.</div>
 <div class="bottom">
  <div class="row"><div id="status">Break shot — aim and take your shot.</div><button id="reset" class="secondary">New game</button></div>
  <div class="row"><label for="power">SHOT POWER</label><input id="power" type="range" min="10" max="100" value="55"><span id="powerVal">55%</span><button id="shoot">SHOOT</button></div>
@@ -41,7 +41,7 @@ const scene=new THREE.Scene();scene.background=new THREE.Color(0x090e19);
 const camera=new THREE.OrthographicCamera(-3.0,3.0,5.75,-5.75,.1,100);
 camera.position.set(0,14,0.01);camera.up.set(0,0,-1);camera.lookAt(0,0,0);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;host.appendChild(renderer.domElement);
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;host.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xddeaff,0x26301f,2.0));
 const key=new THREE.DirectionalLight(0xffffff,2.4);key.position.set(-3,9,5);key.castShadow=true;key.shadow.mapSize.set(1024,1024);scene.add(key);
 const tableW=4.9,tableH=9.4,ballR=.145,rail=.34;
@@ -51,17 +51,53 @@ const black=new THREE.MeshStandardMaterial({color:0x050609,roughness:.28});
 const gold=new THREE.MeshStandardMaterial({color:0xd5a744,metalness:.72,roughness:.25});
 const tableBase=new THREE.Mesh(new THREE.BoxGeometry(tableW+1,0.48,tableH+1),wood);tableBase.position.y=-.32;tableBase.receiveShadow=true;tableBase.castShadow=true;scene.add(tableBase);
 const play=new THREE.Mesh(new THREE.BoxGeometry(tableW,.12,tableH),felt);play.position.y=0;play.receiveShadow=true;scene.add(play);
+const markMat=new THREE.MeshBasicMaterial({color:0xc9e6d6,transparent:true,opacity:.5});
+function tableLine(w,d,x,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,.006,d),markMat);m.position.set(x,.064,z);scene.add(m)}
+tableLine(tableW-.2,.012,0,2.15);
+const spotMat=new THREE.MeshBasicMaterial({color:0xe7e5d9});
+function tableSpot(x,z){const s=new THREE.Mesh(new THREE.CircleGeometry(.035,20),spotMat);s.rotation.x=-Math.PI/2;s.position.set(x,.067,z);scene.add(s)}
+tableSpot(0,2.15);tableSpot(0,-2.35);
 const railMat=wood;
 function railBox(w,h,d,x,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),railMat);m.position.set(x,.12,z);m.castShadow=true;m.receiveShadow=true;scene.add(m)}
-railBox(tableW+.34,.28,.34,0,.0-tableH/2-.17);railBox(tableW+.34,.28,.34,0,tableH/2+.17);
-railBox(.34,.28,tableH-.05,-tableW/2-.17,0);railBox(.34,.28,tableH-.05,tableW/2+.17,0);
+// Segmented rails leave real openings for the six pockets.
+const endGap=.54,sideGap=.58,railDepth=.34,railHeight=.28;
+for(const z of [-tableH/2-.17,tableH/2+.17]){
+  const usable=tableW+railDepth-2*endGap,seg=(usable-sideGap)/2;
+  railBox(seg,railHeight,railDepth,-(sideGap/2+seg/2),z);
+  railBox(seg,railHeight,railDepth, (sideGap/2+seg/2),z);
+}
+for(const x of [-tableW/2-.17,tableW/2+.17]){
+  const usable=tableH-2*endGap,seg=(usable-sideGap)/2;
+  railBox(railDepth,railHeight,seg,x,-(sideGap/2+seg/2));
+  railBox(railDepth,railHeight,seg,x, (sideGap/2+seg/2));
+}
+const cushion=new THREE.MeshStandardMaterial({color:0x07563f,roughness:.72});
+function cushionStrip(w,d,x,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,.12,d),cushion);m.position.set(x,.105,z);m.receiveShadow=true;scene.add(m)}
+cushionStrip(tableW-.18,.12,0,-tableH/2+.08);cushionStrip(tableW-.18,.12,0,tableH/2-.08);
+cushionStrip(.12,tableH-.18,-tableW/2+.08,0);cushionStrip(.12,tableH-.18,tableW/2-.08,0);
 const pocketPositions=[[-tableW/2,-tableH/2],[0,-tableH/2],[tableW/2,-tableH/2],[-tableW/2,tableH/2],[0,tableH/2],[tableW/2,tableH/2]];
 for(const p of pocketPositions){const hole=new THREE.Mesh(new THREE.CylinderGeometry(.27,.3,.11,32),black);hole.position.set(p[0],.075,p[1]);scene.add(hole);const ring=new THREE.Mesh(new THREE.TorusGeometry(.28,.035,8,32),gold);ring.rotation.x=Math.PI/2;ring.position.set(p[0],.14,p[1]);scene.add(ring)}
 const ballGroup=new THREE.Group();scene.add(ballGroup);
-const sphereGeo=new THREE.SphereGeometry(ballR,24,18);
+const sphereGeo=new THREE.SphereGeometry(ballR,32,24);
 const colors={1:0xffd52a,2:0x2255dd,3:0xe83232,4:0x7938aa,5:0xf28a22,6:0x20964d,7:0x8b2020,8:0x08090d,9:0xffd52a,10:0x2255dd,11:0xe83232,12:0x7938aa,13:0xf28a22,14:0x20964d,15:0x8b2020,0:0xf5f4e9};
+const stripeMat=new THREE.MeshStandardMaterial({color:0xf4f1e8,roughness:.2});
+const stripeGeo=new THREE.TorusGeometry(ballR*.91,.035,8,32);
+const numberGeo=new THREE.CircleGeometry(.073,32);
+function numberTexture(n){
+ const canvas=document.createElement('canvas');canvas.width=128;canvas.height=128;
+ const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(64,64,58,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#171717';ctx.font='bold 76px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(String(n),64,67);
+ const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;return tex;
+}
 const balls=[];let cueBall=null;let aiming=false;let aimDir=new THREE.Vector2(1,0);let shotPower=.55;let moving=false;let gameOver=false;let dragging=false;let pointerStart=null;
-function makeBall(n,x,z){const mat=new THREE.MeshStandardMaterial({color:colors[n],roughness:.2,metalness:.04});const mesh=new THREE.Mesh(sphereGeo,mat);mesh.position.set(x,ballR+.07,z);mesh.castShadow=true;mesh.receiveShadow=true;ballGroup.add(mesh);const b={n,x,z,vx:0,vz:0,mesh,active:true};balls.push(b);if(n===0)cueBall=b;return b}
+function makeBall(n,x,z){
+ const isStripe=n>=9&&n<=15;
+ const mat=new THREE.MeshStandardMaterial({color:isStripe?0xf5f2e9:colors[n],roughness:.19,metalness:.025});
+ const mesh=new THREE.Mesh(sphereGeo,mat);mesh.position.set(x,ballR+.07,z);mesh.castShadow=true;mesh.receiveShadow=true;ballGroup.add(mesh);
+ if(isStripe){const band=new THREE.Mesh(stripeGeo,new THREE.MeshStandardMaterial({color:colors[n],roughness:.22}));band.rotation.x=Math.PI/2;band.position.y=ballR+.07;mesh.add(band)}
+ if(n>0){const decal=new THREE.Mesh(numberGeo,new THREE.MeshBasicMaterial({map:numberTexture(n),transparent:true,depthWrite:false}));decal.rotation.x=-Math.PI/2;decal.position.y=ballR*.985;mesh.add(decal)}
+ const b={n,x,z,vx:0,vz:0,mesh,active:true};balls.push(b);if(n===0)cueBall=b;return b
+}
 function rack(){balls.splice(0,balls.length);while(ballGroup.children.length)ballGroup.remove(ballGroup.children[0]);makeBall(0,0,2.8);const order=[1,9,2,10,8,3,11,4,12,5,13,6,14,7,15];let idx=0;for(let row=0;row<5;row++){for(let col=0;col<=row;col++){const n=order[idx++];makeBall(n,-(row*.255)/2+col*.255,-1.55-row*.255)}}aimDir.set(0,-1);gameOver=false;document.getElementById('status').textContent='Break shot — aim and take your shot.';document.getElementById('turn').textContent='YOUR TURN · BREAK';}
 rack();
 const cueMat=new THREE.MeshStandardMaterial({color:0xc99b58,roughness:.3});
@@ -89,7 +125,7 @@ if(still&&moving){moving=false;document.getElementById('status').textContent=gam
 }
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.035);if(moving)step(dt);if(!moving)updateCue();renderer.render(scene,camera)}
 const clock=new THREE.Clock();animate();
-function resize(){const aspect=innerWidth/innerHeight;const viewH=aspect<0.62?12.2:Math.max(10.8,5.8/aspect);camera.left=-viewH*aspect/2;camera.right=viewH*aspect/2;camera.top=viewH/2;camera.bottom=-viewH/2;camera.position.set(0,14,0.01);camera.up.set(0,0,-1);camera.lookAt(0,0,0);camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.7))}
+function resize(){const aspect=innerWidth/innerHeight;const viewH=aspect<0.62?12.2:Math.max(10.8,5.8/aspect);camera.left=-viewH*aspect/2;camera.right=viewH*aspect/2;camera.top=viewH/2;camera.bottom=-viewH/2;camera.position.set(0,14,0.01);camera.up.set(0,0,-1);camera.lookAt(0,0,0);camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.35))}
 addEventListener('resize',resize);resize();updateCue();
 </script>
 </body>
