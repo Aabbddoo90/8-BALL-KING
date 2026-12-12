@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>8 BALL KING</title>
+<style>
+:root{color-scheme:dark;--gold:#e9bd58;--ink:#090d18;--panel:#151d2d}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--ink);font-family:Arial,sans-serif;color:#fff}
+#game{position:fixed;inset:0}canvas{display:block;width:100%;height:100%;touch-action:none}
+.top{position:fixed;z-index:3;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:center;pointer-events:none}
+.brand{font-weight:900;letter-spacing:2px;font-size:clamp(17px,3vw,25px);color:var(--gold);text-shadow:0 2px 12px #000}
+.pill{pointer-events:auto;background:#111a2ddd;border:1px solid #ffffff24;border-radius:30px;padding:9px 14px;font-size:12px;color:#dbe4f5}
+.bottom{position:fixed;z-index:3;left:50%;bottom:14px;transform:translateX(-50%);width:min(560px,calc(100% - 24px));background:#111a2dee;border:1px solid #ffffff24;border-radius:18px;padding:12px 14px;box-shadow:0 12px 40px #0008}
+.row{display:flex;align-items:center;gap:12px}.row+.row{margin-top:10px}
+#status{font-size:13px;color:#e7edf8;flex:1}
+button{border:0;border-radius:12px;padding:11px 16px;background:linear-gradient(135deg,#f3cf79,#b77b24);color:#17120a;font-weight:800;cursor:pointer}
+button.secondary{background:#29364d;color:#fff;border:1px solid #ffffff20}
+label{font-size:11px;color:#aab8ce;white-space:nowrap}
+input[type=range]{flex:1;accent-color:var(--gold);min-width:60px}
+#powerVal{width:35px;text-align:right;color:var(--gold);font-size:12px}
+.help{position:fixed;z-index:2;top:60px;left:12px;max-width:220px;color:#d8e0efaa;font-size:11px;line-height:1.5;pointer-events:none}
+@media(max-width:520px){.help{top:56px;max-width:165px;font-size:10px}.bottom{bottom:8px;padding:10px}.pill{padding:7px 10px}.row{gap:8px}}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div class="top"><div class="brand">♛ 8 BALL KING</div><div class="pill" id="turn">YOUR TURN · SOLIDS / STRIPES</div></div>
+<div class="help">Drag from the cue ball to aim. Release to shoot. Adjust shot power below.</div>
+<div class="bottom">
+ <div class="row"><div id="status">Break shot — aim and take your shot.</div><button id="reset" class="secondary">New game</button></div>
+ <div class="row"><label for="power">SHOT POWER</label><input id="power" type="range" min="10" max="100" value="55"><span id="powerVal">55%</span><button id="shoot">SHOOT</button></div>
+</div>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+const host=document.getElementById('game');
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x090e19);
+const camera=new THREE.PerspectiveCamera(38,innerWidth/innerHeight,.1,100);
+camera.position.set(0,10.8,8.2);camera.lookAt(0,0,0);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;host.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xddeaff,0x26301f,2.0));
+const key=new THREE.DirectionalLight(0xffffff,2.4);key.position.set(-3,9,5);key.castShadow=true;key.shadow.mapSize.set(1024,1024);scene.add(key);
+const tableW=9.4,tableH=4.9,ballR=.145,rail=.34;
+const wood=new THREE.MeshStandardMaterial({color:0x402416,roughness:.34,metalness:.12});
+const felt=new THREE.MeshStandardMaterial({color:0x087b55,roughness:.88});
+const black=new THREE.MeshStandardMaterial({color:0x050609,roughness:.28});
+const gold=new THREE.MeshStandardMaterial({color:0xd5a744,metalness:.72,roughness:.25});
+const tableBase=new THREE.Mesh(new THREE.BoxGeometry(tableW+1,0.48,tableH+1),wood);tableBase.position.y=-.32;tableBase.receiveShadow=true;tableBase.castShadow=true;scene.add(tableBase);
+const play=new THREE.Mesh(new THREE.BoxGeometry(tableW,.12,tableH),felt);play.position.y=0;play.receiveShadow=true;scene.add(play);
+const railMat=wood;
+function railBox(w,h,d,x,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),railMat);m.position.set(x,.12,z);m.castShadow=true;m.receiveShadow=true;scene.add(m)}
+railBox(tableW+.34,.28,.34,0,.0-tableH/2-.17);railBox(tableW+.34,.28,.34,0,tableH/2+.17);
+railBox(.34,.28,tableH-.05,-tableW/2-.17,0);railBox(.34,.28,tableH-.05,tableW/2+.17,0);
+const pocketPositions=[[-tableW/2,-tableH/2],[0,-tableH/2],[tableW/2,-tableH/2],[-tableW/2,tableH/2],[0,tableH/2],[tableW/2,tableH/2]];
+for(const p of pocketPositions){const hole=new THREE.Mesh(new THREE.CylinderGeometry(.27,.3,.11,32),black);hole.position.set(p[0],.075,p[1]);scene.add(hole);const ring=new THREE.Mesh(new THREE.TorusGeometry(.28,.035,8,32),gold);ring.rotation.x=Math.PI/2;ring.position.set(p[0],.14,p[1]);scene.add(ring)}
+const ballGroup=new THREE.Group();scene.add(ballGroup);
+const sphereGeo=new THREE.SphereGeometry(ballR,24,18);
+const colors={1:0xffd52a,2:0x2255dd,3:0xe83232,4:0x7938aa,5:0xf28a22,6:0x20964d,7:0x8b2020,8:0x08090d,9:0xffd52a,10:0x2255dd,11:0xe83232,12:0x7938aa,13:0xf28a22,14:0x20964d,15:0x8b2020,0:0xf5f4e9};
+const balls=[];let cueBall=null;let aiming=false;let aimDir=new THREE.Vector2(1,0);let shotPower=.55;let moving=false;let gameOver=false;let dragging=false;let pointerStart=null;
+function makeBall(n,x,z){const mat=new THREE.MeshStandardMaterial({color:colors[n],roughness:.2,metalness:.04});const mesh=new THREE.Mesh(sphereGeo,mat);mesh.position.set(x,ballR+.07,z);mesh.castShadow=true;mesh.receiveShadow=true;ballGroup.add(mesh);const b={n,x,z,vx:0,vz:0,mesh,active:true};balls.push(b);if(n===0)cueBall=b;return b}
+function rack(){balls.splice(0,balls.length);while(ballGroup.children.length)ballGroup.remove(ballGroup.children[0]);makeBall(0,-2.8,0);const order=[1,9,2,10,8,3,11,4,12,5,13,6,14,7,15];let idx=0;for(let row=0;row<5;row++){for(let col=0;col<=row;col++){const n=order[idx++];makeBall(n,1.55+row*.255,-(row*.255)/2+col*.255)}}aimDir.set(1,0);gameOver=false;document.getElementById('status').textContent='Break shot — aim and take your shot.';document.getElementById('turn').textContent='YOUR TURN · BREAK';}
+rack();
+const cueMat=new THREE.MeshStandardMaterial({color:0xc99b58,roughness:.3});
+const cue=new THREE.Mesh(new THREE.CylinderGeometry(.035,.055,3.0,12),cueMat);cue.rotation.x=Math.PI/2;scene.add(cue);
+const lineMat=new THREE.LineBasicMaterial({color:0xffe3a0,transparent:true,opacity:.8});
+const aimLineGeo=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]);const aimLine=new THREE.Line(aimLineGeo,lineMat);scene.add(aimLine);
+const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();const plane=new THREE.Plane(new THREE.Vector3(0,1,0),-ballR-.07);const hit=new THREE.Vector3();
+function setAimFromPoint(pt){if(!cueBall||moving||gameOver)return;let dx=cueBall.x-pt.x,dz=cueBall.z-pt.z;const len=Math.hypot(dx,dz)||1;aimDir.set(dx/len,dz/len);updateCue()}
+function updateCue(){if(!cueBall)return;const back=1.8;cue.position.set(cueBall.x+aimDir.x*back,.31,cueBall.z+aimDir.y*back);cue.rotation.set(Math.PI/2,0,Math.atan2(-aimDir.x,aimDir.y));const pts=[new THREE.Vector3(cueBall.x,.23,cueBall.z),new THREE.Vector3(cueBall.x+aimDir.x*2.1,.23,cueBall.z+aimDir.y*2.1)];aimLine.geometry.setFromPoints(pts);cue.visible=!moving;aimLine.visible=!moving}
+function pointFromEvent(e){const r=renderer.domElement.getBoundingClientRect();pointer.x=((e.clientX-r.left)/r.width)*2-1;pointer.y=-((e.clientY-r.top)/r.height)*2+1;raycaster.setFromCamera(pointer,camera);raycaster.ray.intersectPlane(plane,hit);return {x:hit.x,z:hit.z}}
+renderer.domElement.addEventListener('pointerdown',e=>{if(moving||gameOver)return;dragging=true;renderer.domElement.setPointerCapture(e.pointerId);setAimFromPoint(pointFromEvent(e))});
+renderer.domElement.addEventListener('pointermove',e=>{if(dragging&&!moving)setAimFromPoint(pointFromEvent(e))});
+renderer.domElement.addEventListener('pointerup',()=>{if(dragging){dragging=false;shoot()}});
+document.getElementById('shoot').addEventListener('click',shoot);
+document.getElementById('reset').addEventListener('click',()=>{rack();updateCue()});
+document.getElementById('power').addEventListener('input',e=>{shotPower=Number(e.target.value)/100;document.getElementById('powerVal').textContent=e.target.value+'%'});
+function shoot(){if(moving||gameOver||!cueBall||Math.hypot(cueBall.vx,cueBall.vz)>.001)return;cueBall.vx=aimDir.x*(.11+shotPower*.22);cueBall.vz=aimDir.y*(.11+shotPower*.22);moving=true;document.getElementById('status').textContent='Shot in motion…';updateCue()}
+function step(dt){const friction=Math.pow(.986,dt*60);for(const b of balls){if(!b.active)continue;b.x+=b.vx*dt*60;b.z+=b.vz*dt*60;b.vx*=friction;b.vz*=friction;if(Math.hypot(b.vx,b.vz)<.002){b.vx=0;b.vz=0}
+const bx=tableW/2-ballR-.08,bz=tableH/2-ballR-.08;if(b.x>bx){b.x=bx;b.vx=-Math.abs(b.vx)*.82}if(b.x< -bx){b.x=-bx;b.vx=Math.abs(b.vx)*.82}if(b.z>bz){b.z=bz;b.vz=-Math.abs(b.vz)*.82}if(b.z< -bz){b.z=-bz;b.vz=Math.abs(b.vz)*.82}
+for(const p of pocketPositions){if(Math.hypot(b.x-p[0],b.z-p[1])<.235){b.active=false;b.mesh.visible=false;b.vx=0;b.vz=0;if(b.n===8){gameOver=true;document.getElementById('status').textContent='8-ball pocketed — new game to play again.'}else if(b.n===0){b.active=true;b.mesh.visible=true;b.x=-2.8;b.z=0;b.vx=0;b.vz=0;document.getElementById('status').textContent='Scratch! Cue ball returned to the table.'}break}}
+}
+for(let i=0;i<balls.length;i++){const a=balls[i];if(!a.active)continue;for(let j=i+1;j<balls.length;j++){const b=balls[j];if(!b.active)continue;let dx=b.x-a.x,dz=b.z-a.z;let d=Math.hypot(dx,dz);const min=ballR*2;if(d>0&&d<min){const nx=dx/d,nz=dz/d,overlap=min-d;a.x-=nx*overlap/2;a.z-=nz*overlap/2;b.x+=nx*overlap/2;b.z+=nz*overlap/2;const rel=(b.vx-a.vx)*nx+(b.vz-a.vz)*nz;if(rel<0){const impulse=-rel*.96;a.vx-=impulse*nx;a.vz-=impulse*nz;b.vx+=impulse*nx;b.vz+=impulse*nz}}}}
+let still=true;for(const b of balls){if(!b.active)continue;b.mesh.position.set(b.x,ballR+.07,b.z);if(Math.hypot(b.vx,b.vz)>.006)still=false}
+if(still&&moving){moving=false;document.getElementById('status').textContent=gameOver?'Game over — start a new game.':'Balls stopped. Your next shot.';updateCue()}
+}
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.035);if(moving)step(dt);if(!moving)updateCue();renderer.render(scene,camera)}
+const clock=new THREE.Clock();animate();
+function resize(){camera.aspect=innerWidth/innerHeight;camera.position.set(0,innerWidth<600?13.5:10.8,innerWidth<600?10.8:8.2);camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.7))}
+addEventListener('resize',resize);resize();updateCue();
+</script>
+</body>
+</html>
