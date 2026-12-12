@@ -20,14 +20,19 @@ label{font-size:10px;color:#aab8ce;white-space:nowrap}
 input[type=range]{flex:1;accent-color:var(--gold);min-width:45px}
 #powerVal{color:var(--gold);font-size:12px;font-weight:800}
 .help{position:fixed;z-index:2;top:60px;left:12px;max-width:220px;color:#d8e0efaa;font-size:11px;line-height:1.5;pointer-events:none}
-@media(max-width:700px){.help{top:56px;max-width:165px;font-size:10px}.bottom{bottom:8px;left:8px;width:min(270px,calc(100% - 86px));padding:8px}.pill{padding:7px 10px}.row{gap:7px}}
+
+#aim-control{position:fixed;z-index:5;right:18px;top:50%;transform:translateY(-50%);width:112px;height:112px;border-radius:50%;border:2px solid #d9b45c99;background:radial-gradient(circle,#28364dcc 0 28%,#111b2ddd 30% 68%,#d9b45c33 70% 72%,#101827dd 74%);box-shadow:0 8px 26px #0009,inset 0 0 18px #0008;touch-action:none;user-select:none}
+#aim-control:before{content:"AIM";position:absolute;left:50%;top:-23px;transform:translateX(-50%);font-size:10px;font-weight:900;letter-spacing:2px;color:#f0d18a;text-shadow:0 1px 5px #000}
+#aim-knob{position:absolute;left:50%;top:50%;width:38px;height:38px;margin:-19px;border-radius:50%;background:linear-gradient(145deg,#ffe6a4,#b47a27);border:2px solid #fff5;box-shadow:0 4px 12px #000b;pointer-events:none}
+@media(max-width:700px){#aim-control{right:10px;width:92px;height:92px}#aim-knob{width:34px;height:34px;margin:-17px}}
+\n@media(max-width:700px){.help{top:56px;max-width:165px;font-size:10px}.bottom{bottom:8px;left:8px;width:min(270px,calc(100% - 86px));padding:8px}.pill{padding:7px 10px}.row{gap:7px}}
 @media(orientation:portrait){.help{max-width:135px}.power-control{height:34vh;min-height:170px}}
 </style>
 </head>
 <body>
 <div id="game"></div>
 <div class="top"><div class="brand">♛ 8 BALL KING</div><div class="pill" id="turn">YOUR TURN · SOLIDS / STRIPES</div></div>
-<div class="help">DRAG FROM THE CUE BALL TOWARD YOUR TARGET, THEN RELEASE. Longer drag = more power.</div>
+<div class="help">USE THE SIDE CONTROL TO AIM. PULL OUTWARD AND RELEASE TO SHOOT.</div>\n<div id="aim-control" aria-label="Aim and shoot control"><div id="aim-knob"></div></div>
 <div class="bottom">
  <div class="row"><div id="status">Break shot — drag to aim and release to shoot.</div><button id="reset" class="secondary">↻</button></div>
  <div class="row"><label for="sideSpin">SIDE</label><input id="sideSpin" type="range" min="-100" max="100" value="0"><span id="sideSpinVal">0</span><label for="topSpin">TOP</label><input id="topSpin" type="range" min="-100" max="100" value="0"><span id="topSpinVal">0</span></div>
@@ -138,11 +143,38 @@ if(hitBall){
 cue.visible=!moving;aimLine.visible=!moving;ghostRing.visible=!moving&&!!hitBall;objectPath.visible=!moving&&!!hitBall}
 function pointFromEvent(e){const r=renderer.domElement.getBoundingClientRect();pointer.x=((e.clientX-r.left)/r.width)*2-1;pointer.y=-((e.clientY-r.top)/r.height)*2+1;raycaster.setFromCamera(pointer,camera);raycaster.ray.intersectPlane(plane,hit);return {x:hit.x,z:hit.z}}
 // Reference-style match view: fixed overhead framing with no manual zoom gestures.
-let cueDragPointer=null,cueDragOrigin=null,cueDragDistance=0;
-renderer.domElement.addEventListener('pointerdown',e=>{if(!e.isPrimary||currentPlayer!==0||aiThinking||moving||gameOver)return;dragging=true;cueDragPointer=e.pointerId;cueDragOrigin={x:e.clientX,y:e.clientY};cueDragDistance=0;renderer.domElement.setPointerCapture(e.pointerId);setAimFromPoint(pointFromEvent(e))});
-renderer.domElement.addEventListener('pointermove',e=>{if(!dragging||moving||e.pointerId!==cueDragPointer)return;const dx=e.clientX-cueDragOrigin.x,dy=e.clientY-cueDragOrigin.y;cueDragDistance=Math.hypot(dx,dy);setAimFromPoint(pointFromEvent(e));cuePullback=Math.min(.82,cueDragDistance/Math.max(110,Math.min(innerWidth,innerHeight)*.48)*.82);updateCue()});
-renderer.domElement.addEventListener('pointerup',e=>{if(e.pointerId!==cueDragPointer)return;dragging=false;const distance=cueDragDistance;cueDragPointer=null;cueDragOrigin=null;cueDragDistance=0;if(ballInHand){cuePullback=0;updateCue();return}if(distance>9){const maxPull=Math.max(110,Math.min(innerWidth,innerHeight)*.48);shotPower=.12+.88*Math.min(1,distance/maxPull);shoot()}else{cuePullback=0;updateCue()}});
-renderer.domElement.addEventListener('pointercancel',e=>{if(e.pointerId===cueDragPointer){dragging=false;cueDragPointer=null;cueDragOrigin=null;cueDragDistance=0;cuePullback=0;updateCue()}});
+let cueDragPointer=null,cueDragDistance=0;
+const aimControl=document.getElementById('aim-control'),aimKnob=document.getElementById('aim-knob');
+let controlPointer=null,controlDistance=0;
+function moveAimControl(e){
+ const r=aimControl.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+ let dx=e.clientX-cx,dy=e.clientY-cy;const radius=r.width*.34,len=Math.hypot(dx,dy);
+ if(len>radius){dx=dx/len*radius;dy=dy/len*radius}
+ controlDistance=Math.hypot(dx,dy);
+ aimKnob.style.transform=`translate(${dx}px,${dy}px)`;
+ if(controlDistance>3){aimDir.set(dx,-dy).normalize();cuePullback=.82*Math.min(1,controlDistance/radius);updateCue()}
+}
+aimControl.addEventListener('pointerdown',e=>{
+ if(!e.isPrimary||currentPlayer!==0||aiThinking||moving||gameOver||ballInHand)return;
+ e.preventDefault();controlPointer=e.pointerId;controlDistance=0;dragging=true;aimControl.setPointerCapture(e.pointerId);moveAimControl(e);
+});
+aimControl.addEventListener('pointermove',e=>{if(e.pointerId!==controlPointer||moving)return;e.preventDefault();moveAimControl(e)});
+function finishAimControl(e){
+ if(e.pointerId!==controlPointer)return;const distance=controlDistance;controlPointer=null;dragging=false;
+ aimKnob.style.transform='translate(0px,0px)';
+ if(distance>7){const radius=aimControl.getBoundingClientRect().width*.34;shotPower=.12+.88*Math.min(1,distance/radius);shoot()}
+ cuePullback=0;updateCue();
+}
+aimControl.addEventListener('pointerup',finishAimControl);
+aimControl.addEventListener('pointercancel',e=>{if(e.pointerId===controlPointer){controlPointer=null;dragging=false;controlDistance=0;aimKnob.style.transform='translate(0px,0px)';cuePullback=0;updateCue()}});
+// The table surface is now used only to place the cue ball when ball-in-hand is active.
+renderer.domElement.addEventListener('pointerdown',e=>{
+ if(!ballInHand||!e.isPrimary||currentPlayer!==0||moving||gameOver)return;
+ cueDragPointer=e.pointerId;renderer.domElement.setPointerCapture(e.pointerId);setAimFromPoint(pointFromEvent(e));
+});
+renderer.domElement.addEventListener('pointermove',e=>{if(e.pointerId===cueDragPointer&&ballInHand)setAimFromPoint(pointFromEvent(e))});
+renderer.domElement.addEventListener('pointerup',e=>{if(e.pointerId===cueDragPointer)cueDragPointer=null});
+renderer.domElement.addEventListener('pointercancel',e=>{if(e.pointerId===cueDragPointer)cueDragPointer=null});
 
 document.getElementById('reset').addEventListener('click',()=>{rack();updateCue()});
 let sideSpin=0,topSpin=0;
