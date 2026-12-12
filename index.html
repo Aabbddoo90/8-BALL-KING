@@ -125,7 +125,7 @@ renderer.domElement.addEventListener('touchmove',e=>{if(e.touches.length===2&&pi
 renderer.domElement.addEventListener('touchend',e=>{if(e.touches.length<2)pinchStart=0},{passive:true});
 renderer.domElement.addEventListener('wheel',e=>{e.preventDefault();targetZoom=Math.max(.78,Math.min(1.32,targetZoom*(e.deltaY>0?.92:1.08)))},{passive:false});
 renderer.domElement.addEventListener('dblclick',()=>{targetZoom=1;targetCameraX=0;targetCameraZ=0});
-renderer.domElement.addEventListener('pointerdown',e=>{if(moving||gameOver)return;dragging=true;renderer.domElement.setPointerCapture(e.pointerId);setAimFromPoint(pointFromEvent(e))});
+renderer.domElement.addEventListener('pointerdown',e=>{if(!e.isPrimary||moving||gameOver)return;dragging=true;renderer.domElement.setPointerCapture(e.pointerId);setAimFromPoint(pointFromEvent(e))});
 renderer.domElement.addEventListener('pointermove',e=>{if(dragging&&!moving)setAimFromPoint(pointFromEvent(e))});
 renderer.domElement.addEventListener('pointerup',()=>{if(dragging){dragging=false}});
 document.getElementById('shoot').addEventListener('click',shoot);
