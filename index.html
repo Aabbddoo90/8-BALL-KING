@@ -143,10 +143,10 @@ if(hitBall){
 cue.visible=!moving;aimLine.visible=!moving;ghostRing.visible=!moving&&!!hitBall;objectPath.visible=!moving&&!!hitBall}
 function pointFromEvent(e){const r=renderer.domElement.getBoundingClientRect();pointer.x=((e.clientX-r.left)/r.width)*2-1;pointer.y=-((e.clientY-r.top)/r.height)*2+1;raycaster.setFromCamera(pointer,camera);raycaster.ray.intersectPlane(plane,hit);return {x:hit.x,z:hit.z}}
 // Reference-style match view: fixed overhead framing with no manual zoom gestures.
-let cueDragStart=null,cueDragPointer=null;
-renderer.domElement.addEventListener('pointerdown',e=>{if(!e.isPrimary||currentPlayer!==0||aiThinking||moving||gameOver)return;dragging=true;cueDragPointer=e.pointerId;cueDragStart={x:e.clientX,y:e.clientY};renderer.domElement.setPointerCapture(e.pointerId);setAimFromPoint(pointFromEvent(e))});
+let cueDragPointer=null;
+renderer.domElement.addEventListener('pointerdown',e=>{if(!e.isPrimary||currentPlayer!==0||aiThinking||moving||gameOver)return;dragging=true;cueDragPointer=e.pointerId;renderer.domElement.setPointerCapture(e.pointerId);setAimFromPoint(pointFromEvent(e))});
 renderer.domElement.addEventListener('pointermove',e=>{if(dragging&&!moving&&e.pointerId===cueDragPointer)setAimFromPoint(pointFromEvent(e))});
-renderer.domElement.addEventListener('pointerup',e=>{if(!dragging||e.pointerId!==cueDragPointer)return;dragging=false;const dx=e.clientX-cueDragStart.x,dy=e.clientY-cueDragStart.y;const pull=Math.hypot(dx,dy);if(pull>22){shotPower=Math.max(.1,Math.min(1,pull/Math.max(120,innerWidth*.34)));const slider=document.getElementById('power');slider.value=Math.round(shotPower*100);document.getElementById('powerVal').textContent=slider.value+'%';shoot()}cueDragStart=null;cueDragPointer=null});
+renderer.domElement.addEventListener('pointerup',e=>{if(e.pointerId===cueDragPointer){dragging=false;cueDragPointer=null}});
 document.getElementById('shoot').addEventListener('click',shoot);
 document.getElementById('reset').addEventListener('click',()=>{rack();updateCue()});
 document.getElementById('power').addEventListener('input',e=>{shotPower=Number(e.target.value)/100;document.getElementById('powerVal').textContent=e.target.value+'%'});
