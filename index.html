@@ -121,6 +121,7 @@ const objectPath=new THREE.Line(new THREE.BufferGeometry(),new THREE.LineBasicMa
 const cuePath=new THREE.Line(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:0x78bfff,transparent:true,opacity:.78}));
 scene.add(objectPath,cuePath);
 function guideEnd(x,z,dx,dz,length){const maxX=tableW/2-ballR,maxZ=tableH/2-ballR;let t=length;if(dx>0)t=Math.min(t,(maxX-x)/dx);else if(dx<0)t=Math.min(t,(-maxX-x)/dx);if(dz>0)t=Math.min(t,(maxZ-z)/dz);else if(dz<0)t=Math.min(t,(-maxZ-z)/dz);t=Math.max(.12,t);return [x+dx*t,z+dz*t]}
+function guideWithCushion(x,z,dx,dz,length){const maxX=tableW/2-ballR-.015,maxZ=tableH/2-ballR-.015;let remain=length,px=x,pz=z,vx=dx,vz=dz,points=[new THREE.Vector3(px,.24,pz)];for(let bounce=0;bounce<2&&remain>.03;bounce++){let tx=Infinity,tz=Infinity;if(vx>.0001)tx=(maxX-px)/vx;else if(vx<-.0001)tx=(-maxX-px)/vx;if(vz>.0001)tz=(maxZ-pz)/vz;else if(vz<-.0001)tz=(-maxZ-pz)/vz;const t=Math.min(tx>0?tx:Infinity,tz>0?tz:Infinity,remain);px+=vx*t;pz+=vz*t;remain-=t;points.push(new THREE.Vector3(px,.24,pz));if(remain<=.03||t===Infinity)break;if(tx<tz)vx=-vx;else vz=-vz;}if(remain>.03)points.push(new THREE.Vector3(px+vx*remain,.24,pz+vz*remain));return points}
 let cuePullback=0, cuePullbackTarget=0, cueShotAnimating=false;
 const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();const plane=new THREE.Plane(new THREE.Vector3(0,1,0),-ballR-.07);const hit=new THREE.Vector3();
 function setAimFromPoint(pt){if(!cueBall||moving||gameOver)return;if(ballInHand){const limX=tableW/2-ballR-.02,limZ=tableH/2-ballR-.02;const x=Math.max(-limX,Math.min(limX,pt.x)),z=Math.max(-limZ,Math.min(limZ,pt.z));if(balls.every(b=>!b.active||b.n===0||Math.hypot(b.x-x,b.z-z)>ballR*2+.015)){cueBall.x=x;cueBall.z=z;cueBall.mesh.position.set(x,ballR+.07,z)}updateCue();return}let dx=pt.x-cueBall.x,dz=pt.z-cueBall.z;const len=Math.hypot(dx,dz)||1;aimDir.set(dx/len,dz/len);updateCue()}
@@ -130,10 +131,9 @@ const endX=cueBall.x+aimDir.x*reach,endZ=cueBall.z+aimDir.y*reach;aimLine.geomet
 if(hitBall){
  ghostRing.visible=true;ghostRing.position.set(hitBall.x-aimDir.x*ballR*2,.235,hitBall.z-aimDir.y*ballR*2);
  const nx=hitBall.x-cueBall.x,nz=hitBall.z-cueBall.z,nlen=Math.hypot(nx,nz)||1,ox=nx/nlen,oz=nz/nlen;
- const objectEnd=guideEnd(hitBall.x,hitBall.z,ox,oz,2.25);
- objectPath.geometry.setFromPoints([new THREE.Vector3(hitBall.x,.24,hitBall.z),new THREE.Vector3(objectEnd[0],.24,objectEnd[1])]);
+ objectPath.geometry.setFromPoints(guideWithCushion(hitBall.x,hitBall.z,ox,oz,2.25));
  const dot=aimDir.x*ox+aimDir.y*oz,dx=aimDir.x-dot*ox,dz=aimDir.y-dot*oz,dlen=Math.hypot(dx,dz);
- if(dlen>.08){const cx=dx/dlen,cz=dz/dlen,cEnd=guideEnd(cueBall.x,cueBall.z,cx,cz,1.15);cuePath.geometry.setFromPoints([new THREE.Vector3(cueBall.x,.245,cueBall.z),new THREE.Vector3(cEnd[0],.245,cEnd[1])]);cuePath.visible=true}else cuePath.visible=false;
+ if(dlen>.08){const cx=dx/dlen,cz=dz/dlen;cuePath.geometry.setFromPoints(guideWithCushion(cueBall.x,cueBall.z,cx,cz,1.15));cuePath.visible=true}else cuePath.visible=false;
 }else{ghostRing.visible=false;objectPath.visible=false;cuePath.visible=false}
 cue.visible=!moving;aimLine.visible=!moving;ghostRing.visible=!moving&&!!hitBall;objectPath.visible=!moving&&!!hitBall}
 function pointFromEvent(e){const r=renderer.domElement.getBoundingClientRect();pointer.x=((e.clientX-r.left)/r.width)*2-1;pointer.y=-((e.clientY-r.top)/r.height)*2+1;raycaster.setFromCamera(pointer,camera);raycaster.ray.intersectPlane(plane,hit);return {x:hit.x,z:hit.z}}
