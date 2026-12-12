@@ -108,7 +108,7 @@ function makeBall(n,x,z){
  const mesh=new THREE.Mesh(sphereGeo,mat);mesh.position.set(x,ballR+.07,z);mesh.castShadow=true;mesh.receiveShadow=true;ballGroup.add(mesh);
  if(isStripe){const band=new THREE.Mesh(stripeGeo,new THREE.MeshStandardMaterial({color:colors[n],roughness:.22}));band.rotation.x=Math.PI/2;band.position.y=0;mesh.add(band)}
  if(n>0){const decal=new THREE.Mesh(numberGeo,new THREE.MeshBasicMaterial({map:numberTexture(n),transparent:true,depthWrite:false}));decal.rotation.x=-Math.PI/2;decal.position.y=ballR*.985;mesh.add(decal)}
- const b={n,x,z,vx:0,vz:0,mesh,active:true};balls.push(b);if(n===0)cueBall=b;return b
+ const b={n,x,z,vx:0,vz:0,spinSide:0,spinTop:0,mesh,active:true};balls.push(b);if(n===0)cueBall=b;return b
 }
 function rack(){currentPlayer=0;ballInHand=false;firstContact=null;railAfterContact=false;breakShot=true;balls.splice(0,balls.length);while(ballGroup.children.length)ballGroup.remove(ballGroup.children[0]);playerGroup=null;pocketedSolids=0;pocketedStripes=0;shotPocketed=[];cueScratch=false;makeBall(0,-3.15,0);const order=[1,9,2,10,8,3,11,4,12,5,13,6,14,7,15];let idx=0;for(let row=0;row<5;row++){for(let col=0;col<=row;col++){const n=order[idx++];makeBall(n,2.65+row*.255,-(row*.255)/2+col*.255)}}aimDir.set(1,0);gameOver=false;document.getElementById('status').textContent='Break shot — aim and take your shot.';document.getElementById('turn').textContent='YOUR TURN · BREAK';}
 rack();
