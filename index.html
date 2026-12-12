@@ -73,8 +73,16 @@ for(const x of [-tableW/2-.17,tableW/2+.17]){
 }
 const cushion=new THREE.MeshStandardMaterial({color:0x07563f,roughness:.72});
 function cushionStrip(w,d,x,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,.12,d),cushion);m.position.set(x,.105,z);m.receiveShadow=true;scene.add(m)}
-cushionStrip(tableW-.18,.12,0,-tableH/2+.08);cushionStrip(tableW-.18,.12,0,tableH/2-.08);
-cushionStrip(.12,tableH-.18,-tableW/2+.08,0);cushionStrip(.12,tableH-.18,tableW/2-.08,0);
+const cushionEnd=(tableW-.18-.48)/2;
+for(const z of [-tableH/2+.08,tableH/2-.08]){
+ cushionStrip(cushionEnd,.12,-(.48/2+cushionEnd/2),z);
+ cushionStrip(cushionEnd,.12, (.48/2+cushionEnd/2),z);
+}
+const cushionSide=(tableH-.18-.5)/2;
+for(const x of [-tableW/2+.08,tableW/2-.08]){
+ cushionStrip(.12,cushionSide,x,-(.5/2+cushionSide/2));
+ cushionStrip(.12,cushionSide,x, (.5/2+cushionSide/2));
+}
 const pocketPositions=[[-tableW/2,-tableH/2],[0,-tableH/2],[tableW/2,-tableH/2],[-tableW/2,tableH/2],[0,tableH/2],[tableW/2,tableH/2]];
 for(const p of pocketPositions){const hole=new THREE.Mesh(new THREE.CylinderGeometry(.27,.3,.11,32),black);hole.position.set(p[0],.075,p[1]);scene.add(hole);const ring=new THREE.Mesh(new THREE.TorusGeometry(.28,.035,8,32),gold);ring.rotation.x=Math.PI/2;ring.position.set(p[0],.14,p[1]);scene.add(ring)}
 const ballGroup=new THREE.Group();scene.add(ballGroup);
@@ -94,7 +102,7 @@ function makeBall(n,x,z){
  const isStripe=n>=9&&n<=15;
  const mat=new THREE.MeshStandardMaterial({color:isStripe?0xf5f2e9:colors[n],roughness:.19,metalness:.025});
  const mesh=new THREE.Mesh(sphereGeo,mat);mesh.position.set(x,ballR+.07,z);mesh.castShadow=true;mesh.receiveShadow=true;ballGroup.add(mesh);
- if(isStripe){const band=new THREE.Mesh(stripeGeo,new THREE.MeshStandardMaterial({color:colors[n],roughness:.22}));band.rotation.x=Math.PI/2;band.position.y=ballR+.07;mesh.add(band)}
+ if(isStripe){const band=new THREE.Mesh(stripeGeo,new THREE.MeshStandardMaterial({color:colors[n],roughness:.22}));band.rotation.x=Math.PI/2;band.position.y=0;mesh.add(band)}
  if(n>0){const decal=new THREE.Mesh(numberGeo,new THREE.MeshBasicMaterial({map:numberTexture(n),transparent:true,depthWrite:false}));decal.rotation.x=-Math.PI/2;decal.position.y=ballR*.985;mesh.add(decal)}
  const b={n,x,z,vx:0,vz:0,mesh,active:true};balls.push(b);if(n===0)cueBall=b;return b
 }
