@@ -100,7 +100,7 @@ function numberTexture(n){
  ctx.fillStyle='#171717';ctx.font='bold 76px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(String(n),64,67);
  const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;return tex;
 }
-const balls=[];let cueBall=null;let aiming=false;let aimDir=new THREE.Vector2(1,0);let shotPower=.55;let moving=false;let gameOver=false;let dragging=false;let playerGroup=null;let pocketedSolids=0;let pocketedStripes=0;let shotPocketed=[];let cueScratch=false;let currentPlayer=0;let ballInHand=false;let aiThinking=false;let firstContact=null;let railAfterContact=false;let breakShot=true;
+const balls=[];let cueBall=null;let aiming=false;let aimDir=new THREE.Vector2(1,0);let shotPower=.55;let moving=false;let gameOver=false;let dragging=false;let playerGroup=null;let pocketedSolids=0;let pocketedStripes=0;let shotPocketed=[];let cueScratch=false;let currentPlayer=0;let ballInHand=false;let aiThinking=false;let aiExecuting=false;let firstContact=null;let railAfterContact=false;let breakShot=true;
 function makeBall(n,x,z){
  const isStripe=n>=9&&n<=15;
  const mat=new THREE.MeshStandardMaterial({color:isStripe?0xf5f2e9:colors[n],roughness:.19,metalness:.025});
@@ -131,13 +131,13 @@ renderer.domElement.addEventListener('touchmove',e=>{if(e.touches.length===2&&pi
 renderer.domElement.addEventListener('touchend',e=>{if(e.touches.length<2)pinchStart=0},{passive:true});
 renderer.domElement.addEventListener('wheel',e=>{e.preventDefault();userZoom=Math.max(.78,Math.min(1.32,userZoom*(e.deltaY>0?.92:1.08)))},{passive:false});
 renderer.domElement.addEventListener('dblclick',()=>{userZoom=1;targetZoom=1;targetCameraX=0;targetCameraZ=0});
-renderer.domElement.addEventListener('pointerdown',e=>{if(!e.isPrimary||moving||gameOver)return;dragging=true;renderer.domElement.setPointerCapture(e.pointerId);setAimFromPoint(pointFromEvent(e))});
+renderer.domElement.addEventListener('pointerdown',e=>{if(!e.isPrimary||currentPlayer!==0||aiThinking||moving||gameOver)return;dragging=true;renderer.domElement.setPointerCapture(e.pointerId);setAimFromPoint(pointFromEvent(e))});
 renderer.domElement.addEventListener('pointermove',e=>{if(dragging&&!moving)setAimFromPoint(pointFromEvent(e))});
 renderer.domElement.addEventListener('pointerup',()=>{if(dragging){dragging=false}});
 document.getElementById('shoot').addEventListener('click',shoot);
 document.getElementById('reset').addEventListener('click',()=>{rack();updateCue()});
 document.getElementById('power').addEventListener('input',e=>{shotPower=Number(e.target.value)/100;document.getElementById('powerVal').textContent=e.target.value+'%'});
-function shoot(){if(currentPlayer!==0||aiThinking||moving||gameOver||!cueBall||ballInHand||Math.hypot(cueBall.vx,cueBall.vz)>.001)return;shotPocketed=[];cueScratch=false;firstContact=null;railAfterContact=false;cuePullback=.34;cuePullbackTarget=0;cueShotAnimating=true;ballInHand=false;cueBall.vx=aimDir.x*(.11+shotPower*.22);cueBall.vz=aimDir.y*(.11+shotPower*.22);moving=true;document.getElementById('status').textContent='Shot in motion…';updateCue()}
+function shoot(){if((currentPlayer!==0&&!aiExecuting)||aiThinking||moving||gameOver||!cueBall||ballInHand||Math.hypot(cueBall.vx,cueBall.vz)>.001)return;shotPocketed=[];cueScratch=false;firstContact=null;railAfterContact=false;cuePullback=.34;cuePullbackTarget=0;cueShotAnimating=true;ballInHand=false;cueBall.vx=aimDir.x*(.11+shotPower*.22);cueBall.vz=aimDir.y*(.11+shotPower*.22);moving=true;document.getElementById('status').textContent='Shot in motion…';updateCue()}
 function aiTakeTurn(){
  if(currentPlayer!==1||moving||gameOver||aiThinking)return;
  aiThinking=true;document.getElementById('status').textContent='KING AI is thinking…';
@@ -156,7 +156,7 @@ function aiTakeTurn(){
   const target=pool[0];let dx=target.x-cueBall.x,dz=target.z-cueBall.z,len=Math.hypot(dx,dz)||1;
   aimDir.set(dx/len,dz/len);shotPower=.48+Math.random()*.2;
   document.getElementById('power').value=Math.round(shotPower*100);document.getElementById('powerVal').textContent=Math.round(shotPower*100)+'%';
-  aiThinking=false;shoot();
+  aiThinking=false;aiExecuting=true;shoot();aiExecuting=false;
  },700);
 }
 function step(dt){const friction=Math.pow(.986,dt*60);for(const b of balls){if(!b.active)continue;b.x+=b.vx*dt*60;b.z+=b.vz*dt*60;b.vx*=friction;b.vz*=friction;if(Math.hypot(b.vx,b.vz)<.002){b.vx=0;b.vz=0}
