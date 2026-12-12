@@ -89,7 +89,7 @@ const ballGroup=new THREE.Group();scene.add(ballGroup);
 const sphereGeo=new THREE.SphereGeometry(ballR,32,24);
 const colors={1:0xffd52a,2:0x2255dd,3:0xe83232,4:0x7938aa,5:0xf28a22,6:0x20964d,7:0x8b2020,8:0x08090d,9:0xffd52a,10:0x2255dd,11:0xe83232,12:0x7938aa,13:0xf28a22,14:0x20964d,15:0x8b2020,0:0xf5f4e9};
 const stripeMat=new THREE.MeshStandardMaterial({color:0xf4f1e8,roughness:.2});
-const stripeGeo=new THREE.TorusGeometry(ballR*.91,.035,8,32);
+const stripeGeo=new THREE.TorusGeometry(ballR*.80,.025,8,32);
 const numberGeo=new THREE.CircleGeometry(.073,32);
 function numberTexture(n){
  const canvas=document.createElement('canvas');canvas.width=128;canvas.height=128;
@@ -133,7 +133,7 @@ if(still&&moving){moving=false;document.getElementById('status').textContent=gam
 }
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.035);if(moving)step(dt);if(!moving)updateCue();renderer.render(scene,camera)}
 const clock=new THREE.Clock();animate();
-function resize(){const aspect=innerWidth/innerHeight;const viewH=aspect<0.62?12.2:Math.max(10.8,5.8/aspect);camera.left=-viewH*aspect/2;camera.right=viewH*aspect/2;camera.top=viewH/2;camera.bottom=-viewH/2;camera.position.set(0,14,0.01);camera.up.set(0,0,-1);camera.lookAt(0,0,0);camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.35))}
+function resize(){const aspect=innerWidth/innerHeight;const viewH=aspect<0.62?13.2:Math.max(10.8,5.8/aspect);camera.left=-viewH*aspect/2;camera.right=viewH*aspect/2;camera.top=viewH/2;camera.bottom=-viewH/2;camera.position.set(0,14,0.01);camera.up.set(0,0,-1);camera.lookAt(0,0,0);camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.35))}
 addEventListener('resize',resize);resize();updateCue();
 </script>
 </body>
