@@ -149,12 +149,23 @@ function aiTakeTurn(){
    cueBall.x=spot[0];cueBall.z=spot[1];cueBall.mesh.position.set(spot[0],ballR+.07,spot[1]);ballInHand=false;
   }
   const aiGroup=playerGroup?(playerGroup==='solids'?'stripes':'solids'):null;
-  const targets=balls.filter(b=>b.active&&b.n!==0&&b.n!==8&&(!aiGroup||(aiGroup==='solids'?b.n<=7:b.n>=9)));
-  const pool=targets.length?targets:balls.filter(b=>b.active&&b.n!==0&&b.n!==8);
+  const ownBalls=balls.filter(b=>b.active&&b.n!==0&&b.n!==8&&(!aiGroup||(aiGroup==='solids'?b.n<=7:b.n>=9)));
+  const legalEight=!!playerGroup&&ownBalls.length===0;
+  let pool=legalEight?balls.filter(b=>b.active&&b.n===8):ownBalls.length?ownBalls:balls.filter(b=>b.active&&b.n!==0&&b.n!==8);
   if(!pool.length){aiThinking=false;currentPlayer=0;document.getElementById('turn').textContent='YOUR TURN';document.getElementById('status').textContent='Your turn.';return}
-  pool.sort((a,b)=>Math.hypot(a.x-cueBall.x,a.z-cueBall.z)-Math.hypot(b.x-cueBall.x,b.z-cueBall.z));
-  const target=pool[0];let dx=target.x-cueBall.x,dz=target.z-cueBall.z,len=Math.hypot(dx,dz)||1;
-  aimDir.set(dx/len,dz/len);shotPower=.48+Math.random()*.2;
+  let best=null;
+  for(const target of pool){
+   for(const pocket of pocketPositions){
+    const px=pocket[0]-target.x,pz=pocket[1]-target.z,plen=Math.hypot(px,pz)||1;
+    const ux=px/plen,uz=pz/plen;
+    const gx=target.x-ux*ballR*2.04,gz=target.z-uz*ballR*2.04;
+    const cueDistance=Math.hypot(gx-cueBall.x,gz-cueBall.z);
+    const score=cueDistance+plen*.48+Math.abs((gx-cueBall.x)*uz-(gz-cueBall.z)*ux)*1.8;
+    if(!best||score<best.score)best={target,pocket,gx,gz,score};
+   }
+  }
+  const dx=best.gx-cueBall.x,dz=best.gz-cueBall.z,len=Math.hypot(dx,dz)||1;
+  aimDir.set(dx/len,dz/len);shotPower=Math.max(.36,Math.min(.82,.38+best.score*.025));
   document.getElementById('power').value=Math.round(shotPower*100);document.getElementById('powerVal').textContent=Math.round(shotPower*100)+'%';
   aiThinking=false;aiExecuting=true;shoot();aiExecuting=false;
  },700);
