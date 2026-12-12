@@ -97,7 +97,7 @@ function numberTexture(n){
  ctx.fillStyle='#171717';ctx.font='bold 76px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(String(n),64,67);
  const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;return tex;
 }
-const balls=[];let cueBall=null;let aiming=false;let aimDir=new THREE.Vector2(1,0);let shotPower=.55;let moving=false;let gameOver=false;let dragging=false;let pointerStart=null;
+const balls=[];let cueBall=null;let aiming=false;let aimDir=new THREE.Vector2(1,0);let shotPower=.55;let moving=false;let gameOver=false;let dragging=false;let playerGroup=null;let pocketedSolids=0;let pocketedStripes=0;let shotPocketed=[];let cueScratch=false;
 function makeBall(n,x,z){
  const isStripe=n>=9&&n<=15;
  const mat=new THREE.MeshStandardMaterial({color:isStripe?0xf5f2e9:colors[n],roughness:.19,metalness:.025});
@@ -106,7 +106,7 @@ function makeBall(n,x,z){
  if(n>0){const decal=new THREE.Mesh(numberGeo,new THREE.MeshBasicMaterial({map:numberTexture(n),transparent:true,depthWrite:false}));decal.rotation.x=-Math.PI/2;decal.position.y=ballR*.985;mesh.add(decal)}
  const b={n,x,z,vx:0,vz:0,mesh,active:true};balls.push(b);if(n===0)cueBall=b;return b
 }
-function rack(){balls.splice(0,balls.length);while(ballGroup.children.length)ballGroup.remove(ballGroup.children[0]);makeBall(0,0,2.8);const order=[1,9,2,10,8,3,11,4,12,5,13,6,14,7,15];let idx=0;for(let row=0;row<5;row++){for(let col=0;col<=row;col++){const n=order[idx++];makeBall(n,-(row*.255)/2+col*.255,-1.55-row*.255)}}aimDir.set(0,-1);gameOver=false;document.getElementById('status').textContent='Break shot — aim and take your shot.';document.getElementById('turn').textContent='YOUR TURN · BREAK';}
+function rack(){balls.splice(0,balls.length);while(ballGroup.children.length)ballGroup.remove(ballGroup.children[0]);playerGroup=null;pocketedSolids=0;pocketedStripes=0;shotPocketed=[];cueScratch=false;makeBall(0,0,2.8);const order=[1,9,2,10,8,3,11,4,12,5,13,6,14,7,15];let idx=0;for(let row=0;row<5;row++){for(let col=0;col<=row;col++){const n=order[idx++];makeBall(n,-(row*.255)/2+col*.255,-1.55-row*.255)}}aimDir.set(0,-1);gameOver=false;document.getElementById('status').textContent='Break shot — aim and take your shot.';document.getElementById('turn').textContent='YOUR TURN · BREAK';}
 rack();
 const cueMat=new THREE.MeshStandardMaterial({color:0xc99b58,roughness:.3});
 const cue=new THREE.Mesh(new THREE.CylinderGeometry(.035,.055,3.0,12),cueMat);cue.rotation.x=Math.PI/2;scene.add(cue);
@@ -118,18 +118,18 @@ function updateCue(){if(!cueBall)return;const back=1.8;cue.position.set(cueBall.
 function pointFromEvent(e){const r=renderer.domElement.getBoundingClientRect();pointer.x=((e.clientX-r.left)/r.width)*2-1;pointer.y=-((e.clientY-r.top)/r.height)*2+1;raycaster.setFromCamera(pointer,camera);raycaster.ray.intersectPlane(plane,hit);return {x:hit.x,z:hit.z}}
 renderer.domElement.addEventListener('pointerdown',e=>{if(moving||gameOver)return;dragging=true;renderer.domElement.setPointerCapture(e.pointerId);setAimFromPoint(pointFromEvent(e))});
 renderer.domElement.addEventListener('pointermove',e=>{if(dragging&&!moving)setAimFromPoint(pointFromEvent(e))});
-renderer.domElement.addEventListener('pointerup',()=>{if(dragging){dragging=false;shoot()}});
+renderer.domElement.addEventListener('pointerup',()=>{if(dragging){dragging=false}});
 document.getElementById('shoot').addEventListener('click',shoot);
 document.getElementById('reset').addEventListener('click',()=>{rack();updateCue()});
 document.getElementById('power').addEventListener('input',e=>{shotPower=Number(e.target.value)/100;document.getElementById('powerVal').textContent=e.target.value+'%'});
-function shoot(){if(moving||gameOver||!cueBall||Math.hypot(cueBall.vx,cueBall.vz)>.001)return;cueBall.vx=aimDir.x*(.11+shotPower*.22);cueBall.vz=aimDir.y*(.11+shotPower*.22);moving=true;document.getElementById('status').textContent='Shot in motion…';updateCue()}
+function shoot(){if(moving||gameOver||!cueBall||Math.hypot(cueBall.vx,cueBall.vz)>.001)return;shotPocketed=[];cueScratch=false;cueBall.vx=aimDir.x*(.11+shotPower*.22);cueBall.vz=aimDir.y*(.11+shotPower*.22);moving=true;document.getElementById('status').textContent='Shot in motion…';updateCue()}
 function step(dt){const friction=Math.pow(.986,dt*60);for(const b of balls){if(!b.active)continue;b.x+=b.vx*dt*60;b.z+=b.vz*dt*60;b.vx*=friction;b.vz*=friction;if(Math.hypot(b.vx,b.vz)<.002){b.vx=0;b.vz=0}
 const bx=tableW/2-ballR-.08,bz=tableH/2-ballR-.08;if(b.x>bx){b.x=bx;b.vx=-Math.abs(b.vx)*.82}if(b.x< -bx){b.x=-bx;b.vx=Math.abs(b.vx)*.82}if(b.z>bz){b.z=bz;b.vz=-Math.abs(b.vz)*.82}if(b.z< -bz){b.z=-bz;b.vz=Math.abs(b.vz)*.82}
-for(const p of pocketPositions){if(Math.hypot(b.x-p[0],b.z-p[1])<.43){b.active=false;b.mesh.visible=false;b.vx=0;b.vz=0;if(b.n===8){gameOver=true;document.getElementById('status').textContent='8-ball pocketed — new game to play again.'}else if(b.n===0){b.active=true;b.mesh.visible=true;b.x=0;b.z=2.8;b.vx=0;b.vz=0;document.getElementById('status').textContent='Scratch! Cue ball returned to the table.'}break}}
+for(const p of pocketPositions){if(Math.hypot(b.x-p[0],b.z-p[1])<.43){b.active=false;b.mesh.visible=false;b.vx=0;b.vz=0;if(b.n===8){const cleared=playerGroup==='solids'?pocketedSolids===7:playerGroup==='stripes'?pocketedStripes===7:false;gameOver=true;document.getElementById('status').textContent=cleared?'YOU WIN! The 8-ball is legally pocketed.':'FOUL — the 8-ball was pocketed too early. You lose.'}else if(b.n===0){b.active=true;b.mesh.visible=true;b.x=0;b.z=2.8;b.vx=0;b.vz=0;cueScratch=true}else{shotPocketed.push(b.n);if(b.n>=1&&b.n<=7)pocketedSolids++;if(b.n>=9&&b.n<=15)pocketedStripes++;if(playerGroup===null){playerGroup=b.n<=7?'solids':'stripes';document.getElementById('turn').textContent='YOUR GROUP · '+playerGroup.toUpperCase()}}break}}
 }
 for(let i=0;i<balls.length;i++){const a=balls[i];if(!a.active)continue;for(let j=i+1;j<balls.length;j++){const b=balls[j];if(!b.active)continue;let dx=b.x-a.x,dz=b.z-a.z;let d=Math.hypot(dx,dz);const min=ballR*2;if(d>0&&d<min){const nx=dx/d,nz=dz/d,overlap=min-d;a.x-=nx*overlap/2;a.z-=nz*overlap/2;b.x+=nx*overlap/2;b.z+=nz*overlap/2;const rel=(b.vx-a.vx)*nx+(b.vz-a.vz)*nz;if(rel<0){const impulse=-rel*.96;a.vx-=impulse*nx;a.vz-=impulse*nz;b.vx+=impulse*nx;b.vz+=impulse*nz}}}}
 let still=true;for(const b of balls){if(!b.active)continue;b.mesh.position.set(b.x,ballR+.07,b.z);if(Math.hypot(b.vx,b.vz)>.006)still=false}
-if(still&&moving){moving=false;document.getElementById('status').textContent=gameOver?'Game over — start a new game.':'Balls stopped. Your next shot.';updateCue()}
+if(still&&moving){moving=false;if(!gameOver){if(cueScratch){document.getElementById('status').textContent='FOUL — scratch. Cue ball returned; shoot again.';document.getElementById('turn').textContent='YOUR TURN · FOUL'}else if(shotPocketed.length){document.getElementById('status').textContent='Pocketed '+shotPocketed.length+' ball(s). Continue your turn.'}else{document.getElementById('status').textContent='No ball pocketed. Your next shot.'}}else{document.getElementById('turn').textContent='GAME OVER'}updateCue()}
 }
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.035);if(moving)step(dt);if(!moving)updateCue();renderer.render(scene,camera)}
 const clock=new THREE.Clock();animate();
