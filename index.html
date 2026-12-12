@@ -11,27 +11,32 @@
 .top{position:fixed;z-index:3;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:center;pointer-events:none}
 .brand{font-weight:900;letter-spacing:2px;font-size:clamp(17px,3vw,25px);color:var(--gold);text-shadow:0 2px 12px #000}
 .pill{pointer-events:auto;background:#111a2ddd;border:1px solid #ffffff24;border-radius:30px;padding:9px 14px;font-size:12px;color:#dbe4f5}
-.bottom{position:fixed;z-index:3;left:50%;bottom:14px;transform:translateX(-50%);width:min(560px,calc(100% - 24px));background:#111a2dee;border:1px solid #ffffff24;border-radius:18px;padding:12px 14px;box-shadow:0 12px 40px #0008}
-.row{display:flex;align-items:center;gap:12px}.row+.row{margin-top:10px}
-#status{font-size:13px;color:#e7edf8;flex:1}
-button{border:0;border-radius:12px;padding:11px 16px;background:linear-gradient(135deg,#f3cf79,#b77b24);color:#17120a;font-weight:800;cursor:pointer}
+.bottom{position:fixed;z-index:3;left:12px;bottom:12px;width:min(310px,calc(100% - 100px));background:#101827d9;border:1px solid #ffffff24;border-radius:14px;padding:9px 11px;box-shadow:0 8px 28px #0007}
+.row{display:flex;align-items:center;gap:9px}.row+.row{margin-top:8px}
+#status{font-size:12px;color:#e7edf8;flex:1;min-width:0}
+button{border:0;border-radius:11px;padding:10px 13px;background:linear-gradient(135deg,#f3cf79,#b77b24);color:#17120a;font-weight:800;cursor:pointer}
 button.secondary{background:#29364d;color:#fff;border:1px solid #ffffff20}
-label{font-size:11px;color:#aab8ce;white-space:nowrap}
-input[type=range]{flex:1;accent-color:var(--gold);min-width:60px}
-#powerVal{width:35px;text-align:right;color:var(--gold);font-size:12px}
+label{font-size:10px;color:#aab8ce;white-space:nowrap}
+input[type=range]{flex:1;accent-color:var(--gold);min-width:45px}
+#powerVal{color:var(--gold);font-size:12px;font-weight:800}
+.power-control{position:fixed;z-index:4;right:12px;top:50%;transform:translateY(-50%);height:min(52vh,310px);min-height:205px;width:58px;padding:10px 7px;background:#101827d9;border:1px solid #ffffff30;border-radius:18px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;box-shadow:0 8px 28px #0008}
+.power-control .power-track{height:calc(100% - 54px);width:100%;display:flex;align-items:center;justify-content:center}
+#power{writing-mode:vertical-lr;direction:rtl;appearance:slider-vertical;width:32px;height:100%;min-height:130px;flex:none;accent-color:var(--gold);touch-action:pan-y}
+#shoot{width:100%;padding:9px 3px;font-size:10px;letter-spacing:.5px}
 .help{position:fixed;z-index:2;top:60px;left:12px;max-width:220px;color:#d8e0efaa;font-size:11px;line-height:1.5;pointer-events:none}
-@media(max-width:520px){.help{top:56px;max-width:165px;font-size:10px}.bottom{bottom:8px;padding:10px}.pill{padding:7px 10px}.row{gap:8px}}
+@media(max-width:700px){.help{top:56px;max-width:165px;font-size:10px}.bottom{bottom:8px;left:8px;width:min(270px,calc(100% - 86px));padding:8px}.power-control{right:7px;min-height:190px;width:52px}.pill{padding:7px 10px}.row{gap:7px}}
+@media(orientation:portrait){.help{max-width:135px}.bottom{width:calc(100% - 82px)}.power-control{height:34vh;min-height:170px}}
 </style>
 </head>
 <body>
 <div id="game"></div>
 <div class="top"><div class="brand">♛ 8 BALL KING</div><div class="pill" id="turn">YOUR TURN · SOLIDS / STRIPES</div></div>
-<div class="help">LANDSCAPE MATCH · Drag to aim, set power, then tap SHOOT.</div>
+<div class="help">LANDSCAPE MATCH · Drag around the cue ball to aim. Pull the cue back and release to shoot.</div>
 <div class="bottom">
- <div class="row"><div id="status">Break shot — aim and take your shot.</div><button id="reset" class="secondary">New game</button></div>
- <div class="row"><label for="power">SHOT POWER</label><input id="power" type="range" min="10" max="100" value="55"><span id="powerVal">55%</span><button id="shoot">SHOOT</button></div>
- <div class="row"><label for="sideSpin">SIDE SPIN</label><input id="sideSpin" type="range" min="-100" max="100" value="0"><span id="sideSpinVal">0</span><label for="topSpin">TOP / BACK</label><input id="topSpin" type="range" min="-100" max="100" value="0"><span id="topSpinVal">0</span></div>
+ <div class="row"><div id="status">Break shot — aim and take your shot.</div><button id="reset" class="secondary">↻</button></div>
+ <div class="row"><label for="sideSpin">SIDE</label><input id="sideSpin" type="range" min="-100" max="100" value="0"><span id="sideSpinVal">0</span><label for="topSpin">TOP</label><input id="topSpin" type="range" min="-100" max="100" value="0"><span id="topSpinVal">0</span></div>
 </div>
+<div class="power-control"><div id="powerVal">55%</div><div class="power-track"><input id="power" type="range" min="10" max="100" value="55" aria-label="Shot power"></div><button id="shoot">SHOOT</button></div>
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
 </script>
@@ -137,15 +142,11 @@ if(hitBall){
 }else{ghostRing.visible=false;objectPath.visible=false;cuePath.visible=false}
 cue.visible=!moving;aimLine.visible=!moving;ghostRing.visible=!moving&&!!hitBall;objectPath.visible=!moving&&!!hitBall}
 function pointFromEvent(e){const r=renderer.domElement.getBoundingClientRect();pointer.x=((e.clientX-r.left)/r.width)*2-1;pointer.y=-((e.clientY-r.top)/r.height)*2+1;raycaster.setFromCamera(pointer,camera);raycaster.ray.intersectPlane(plane,hit);return {x:hit.x,z:hit.z}}
-let pinchStart=0,pinchZoom=1;
-renderer.domElement.addEventListener('touchstart',e=>{if(e.touches.length===2){e.preventDefault();pinchStart=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);pinchZoom=userZoom}},{passive:false});
-renderer.domElement.addEventListener('touchmove',e=>{if(e.touches.length===2&&pinchStart>0){e.preventDefault();const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);userZoom=Math.max(.78,Math.min(1.32,pinchZoom*d/pinchStart))}},{passive:false});
-renderer.domElement.addEventListener('touchend',e=>{if(e.touches.length<2)pinchStart=0},{passive:true});
-renderer.domElement.addEventListener('wheel',e=>{e.preventDefault();userZoom=Math.max(.78,Math.min(1.32,userZoom*(e.deltaY>0?.92:1.08)))},{passive:false});
-renderer.domElement.addEventListener('dblclick',()=>{userZoom=1;targetZoom=1;targetCameraX=0;targetCameraZ=0});
-renderer.domElement.addEventListener('pointerdown',e=>{if(!e.isPrimary||currentPlayer!==0||aiThinking||moving||gameOver)return;dragging=true;renderer.domElement.setPointerCapture(e.pointerId);setAimFromPoint(pointFromEvent(e))});
-renderer.domElement.addEventListener('pointermove',e=>{if(dragging&&!moving)setAimFromPoint(pointFromEvent(e))});
-renderer.domElement.addEventListener('pointerup',()=>{if(dragging){dragging=false}});
+// Reference-style match view: fixed overhead framing with no manual zoom gestures.
+let cueDragStart=null,cueDragPointer=null;
+renderer.domElement.addEventListener('pointerdown',e=>{if(!e.isPrimary||currentPlayer!==0||aiThinking||moving||gameOver)return;dragging=true;cueDragPointer=e.pointerId;cueDragStart={x:e.clientX,y:e.clientY};renderer.domElement.setPointerCapture(e.pointerId);setAimFromPoint(pointFromEvent(e))});
+renderer.domElement.addEventListener('pointermove',e=>{if(dragging&&!moving&&e.pointerId===cueDragPointer)setAimFromPoint(pointFromEvent(e))});
+renderer.domElement.addEventListener('pointerup',e=>{if(!dragging||e.pointerId!==cueDragPointer)return;dragging=false;const dx=e.clientX-cueDragStart.x,dy=e.clientY-cueDragStart.y;const pull=Math.hypot(dx,dy);if(pull>22){shotPower=Math.max(.1,Math.min(1,pull/Math.max(120,innerWidth*.34)));const slider=document.getElementById('power');slider.value=Math.round(shotPower*100);document.getElementById('powerVal').textContent=slider.value+'%';shoot()}cueDragStart=null;cueDragPointer=null});
 document.getElementById('shoot').addEventListener('click',shoot);
 document.getElementById('reset').addEventListener('click',()=>{rack();updateCue()});
 document.getElementById('power').addEventListener('input',e=>{shotPower=Number(e.target.value)/100;document.getElementById('powerVal').textContent=e.target.value+'%'});
