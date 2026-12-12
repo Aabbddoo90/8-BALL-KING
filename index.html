@@ -27,9 +27,9 @@ input[type=range]{flex:1;accent-color:var(--gold);min-width:45px}
 <body>
 <div id="game"></div>
 <div class="top"><div class="brand">♛ 8 BALL KING</div><div class="pill" id="turn">YOUR TURN · SOLIDS / STRIPES</div></div>
-<div class="help">DRAG TO AIM · PULL BACK AND RELEASE TO SHOOT. Longer pull = more power.</div>
+<div class="help">DRAG FROM THE CUE BALL TOWARD YOUR TARGET, THEN RELEASE. Longer drag = more power.</div>
 <div class="bottom">
- <div class="row"><div id="status">Break shot — drag to aim, then release.</div><button id="reset" class="secondary">↻</button></div>
+ <div class="row"><div id="status">Break shot — drag to aim and release to shoot.</div><button id="reset" class="secondary">↻</button></div>
  <div class="row"><label for="sideSpin">SIDE</label><input id="sideSpin" type="range" min="-100" max="100" value="0"><span id="sideSpinVal">0</span><label for="topSpin">TOP</label><input id="topSpin" type="range" min="-100" max="100" value="0"><span id="topSpinVal">0</span></div>
 </div>
 <script type="importmap">
@@ -139,9 +139,9 @@ cue.visible=!moving;aimLine.visible=!moving;ghostRing.visible=!moving&&!!hitBall
 function pointFromEvent(e){const r=renderer.domElement.getBoundingClientRect();pointer.x=((e.clientX-r.left)/r.width)*2-1;pointer.y=-((e.clientY-r.top)/r.height)*2+1;raycaster.setFromCamera(pointer,camera);raycaster.ray.intersectPlane(plane,hit);return {x:hit.x,z:hit.z}}
 // Reference-style match view: fixed overhead framing with no manual zoom gestures.
 let cueDragPointer=null,cueDragOrigin=null,cueDragDistance=0;
-renderer.domElement.addEventListener('pointerdown',e=>{if(!e.isPrimary||currentPlayer!==0||aiThinking||moving||gameOver||ballInHand)return;dragging=true;cueDragPointer=e.pointerId;cueDragOrigin={x:e.clientX,y:e.clientY};cueDragDistance=0;renderer.domElement.setPointerCapture(e.pointerId);setAimFromPoint(pointFromEvent(e))});
+renderer.domElement.addEventListener('pointerdown',e=>{if(!e.isPrimary||currentPlayer!==0||aiThinking||moving||gameOver)return;dragging=true;cueDragPointer=e.pointerId;cueDragOrigin={x:e.clientX,y:e.clientY};cueDragDistance=0;renderer.domElement.setPointerCapture(e.pointerId);setAimFromPoint(pointFromEvent(e))});
 renderer.domElement.addEventListener('pointermove',e=>{if(!dragging||moving||e.pointerId!==cueDragPointer)return;const dx=e.clientX-cueDragOrigin.x,dy=e.clientY-cueDragOrigin.y;cueDragDistance=Math.hypot(dx,dy);setAimFromPoint(pointFromEvent(e));cuePullback=Math.min(.82,cueDragDistance/Math.max(110,Math.min(innerWidth,innerHeight)*.48)*.82);updateCue()});
-renderer.domElement.addEventListener('pointerup',e=>{if(e.pointerId!==cueDragPointer)return;dragging=false;const distance=cueDragDistance;cueDragPointer=null;cueDragOrigin=null;cueDragDistance=0;if(distance>9){const maxPull=Math.max(110,Math.min(innerWidth,innerHeight)*.48);shotPower=.12+.88*Math.min(1,distance/maxPull);shoot()}else{cuePullback=0;updateCue()}});
+renderer.domElement.addEventListener('pointerup',e=>{if(e.pointerId!==cueDragPointer)return;dragging=false;const distance=cueDragDistance;cueDragPointer=null;cueDragOrigin=null;cueDragDistance=0;if(ballInHand){cuePullback=0;updateCue();return}if(distance>9){const maxPull=Math.max(110,Math.min(innerWidth,innerHeight)*.48);shotPower=.12+.88*Math.min(1,distance/maxPull);shoot()}else{cuePullback=0;updateCue()}});
 renderer.domElement.addEventListener('pointercancel',e=>{if(e.pointerId===cueDragPointer){dragging=false;cueDragPointer=null;cueDragOrigin=null;cueDragDistance=0;cuePullback=0;updateCue()}});
 
 document.getElementById('reset').addEventListener('click',()=>{rack();updateCue()});
