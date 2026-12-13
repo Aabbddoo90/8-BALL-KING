@@ -57,6 +57,8 @@ export class Cue implements IShape {
   public readonly geometry: Geometry;
   
   public strokeDist = 0;
+  /** When true, the shot power is controlled by the player's drag gesture. */
+  public manualControl = false;
   public strokeSpeed = 0;
   public state: CueState = CueState.AIMING;
 
@@ -214,14 +216,14 @@ export class Cue implements IShape {
   public update(time: number): void {
     switch (this.state) {
       case CueState.AIMING:
-        if (!isNaN(this.lastTime)) {
+        if (!this.manualControl && !isNaN(this.lastTime)) {
           this.accumulator += time - this.lastTime;
           const n = floor(this.accumulator / timestep);
           this.warmupStrokeTime += n * timestep;
           this.accumulator -= n * timestep;
           this.strokeDist = warmupStrokeDist(this.warmupStrokeTime);
         }
-        this.lastTime = time;
+        if (!this.manualControl) this.lastTime = time;
         this.visible = true;
         break;
 
