@@ -294,10 +294,20 @@ export class PoolTable implements IShape {
   }
 
   public render(vp: Viewport): void {
-    // Pool table surface
+    // Pool table surface: subtle radial felt shading for depth without obscuring play.
     vp.context.beginPath();
-    vp.context.fillStyle = 'rgba(0,80,0,1)';
+    const felt = vp.context.createRadialGradient(
+      this.width * 0.5, this.length * 0.48, this.width * 0.08,
+      this.width * 0.5, this.length * 0.48, this.length * 0.72
+    );
+    felt.addColorStop(0, '#087b35');
+    felt.addColorStop(0.58, '#006327');
+    felt.addColorStop(1, '#00451d');
+    vp.context.fillStyle = felt;
     vp.context.fill(this.boundary);
+    vp.context.strokeStyle = 'rgba(75, 190, 105, .16)';
+    vp.context.lineWidth = 3;
+    vp.context.stroke(this.boundary);
     // Foot spot (rack position)
     vp.context.beginPath();
     vp.context.arc(this.footSpot.x, this.footSpot.y, 12, 0, Constants.TWO_PI);
