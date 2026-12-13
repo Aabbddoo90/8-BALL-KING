@@ -301,7 +301,7 @@ Engine.run(engine);
 function gameLoop(time = 0) {  
   stats.begin();
   
-  balls.filter(ball => !ball.isPocketed).forEach(ball => ball.update());
+  balls.filter(ball => !ball.isPocketed).forEach(ball => ball.update(time));
   cue.update(time);
   
   switch (cue.state) {
