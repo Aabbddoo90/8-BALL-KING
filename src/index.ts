@@ -31,6 +31,12 @@ const ctx = canvas.getContext('2d');
 
 document.body.focus({ preventScroll: true });
 
+// Explicit zoom controls for touch devices, where keyboard shortcuts are unavailable.
+const zoomInButton = document.getElementById('zoom-in');
+const zoomOutButton = document.getElementById('zoom-out');
+zoomInButton?.addEventListener('click', () => gameView.zoomCenter(1.15));
+zoomOutButton?.addEventListener('click', () => gameView.zoomCenter(1 / 1.15));
+
 ctx.fillStyle = 'rgb(51, 51, 51)';
 ctx.fillRect(0, 0, canvas.width, canvas.height);
 ctx.globalAlpha = 1;
