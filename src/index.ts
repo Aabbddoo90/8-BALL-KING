@@ -165,6 +165,10 @@ poolTable.init();
 gameView.currentAxes = poolTable.ocs;
 
 let dragging = false;
+let dragStartX = 0;
+let dragStartY = 0;
+let dragAimX = 0;
+let dragAimY = 0;
 
 // Translate touch pointers into the Matter mouse coordinates so mobile players
 // can aim and pull/release the cue without relying on synthesized mouse events.
@@ -187,6 +191,8 @@ canvas.addEventListener('pointerdown', (e: PointerEvent) => {
   e.preventDefault();
   updateTouchPointer(e);
   gameView.mouse.button = 0;
+  dragStartX = gameView.mouse.position.x;
+  dragStartY = gameView.mouse.position.y;
   if (canvas.setPointerCapture) canvas.setPointerCapture(e.pointerId);
 }, { passive: false });
 
@@ -285,16 +291,28 @@ function gameLoop(time = 0) {
   switch (cue.state) {
     case CueState.AIMING:
       const mousePos = gameView.getMousePos();
-      cue.aimAt(mousePos);
-      // cue.update(time);
 
-      if (!dragging && !cueBall.isPocketed) {
-        if (gameView.mouse.button === 0) {  // left mouse button pressed
+      if (!dragging) {
+        cue.manualControl = false;
+        cue.aimAt(mousePos);
+        if (gameView.mouse.button === 0 && !cueBall.isPocketed) {
           dragging = true;
+          dragStartX = gameView.mouse.position.x;
+          dragStartY = gameView.mouse.position.y;
+          dragAimX = mousePos.x;
+          dragAimY = mousePos.y;
+          cue.manualControl = true;
         }
       } else {
-        if (gameView.mouse.button === -1) { // mouse button released
+        // Pull the cue backward from the initial touch to set shot power.
+        // Keeping the aim point fixed prevents the cue from rotating while charging.
+        const dx = gameView.mouse.position.x - dragStartX;
+        const dy = gameView.mouse.position.y - dragStartY;
+        const pull = Math.sqrt(dx * dx + dy * dy);
+        cue.strokeDist = Math.max(0, Math.min(200, pull * 0.75));
+        if (gameView.mouse.button === -1) {
           dragging = false;
+          cue.manualControl = false;
           cue.stroke();
         }
       }
