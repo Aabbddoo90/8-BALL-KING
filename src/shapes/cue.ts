@@ -195,7 +195,9 @@ export class Cue implements IShape {
     // Start automatic warm-up strokes back and forth
     if (!this.warmup) {
       this.warmup = true;
-      this.strokeDist = MAX_STROKE_DIST;
+      // Keep the cue steady while aiming; automatic warm-up oscillation made
+      // touch aiming feel jittery and hard to control.
+      this.strokeDist = 0;
       this.strokeSpeed = 0;
       this.lastTime = NaN;
       this.warmupStrokeTime = 0;
