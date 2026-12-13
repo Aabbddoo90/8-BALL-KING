@@ -81,3 +81,34 @@ html, body {
     max-height: none;
   }
 }
+
+
+#zoom-controls {
+  position: fixed;
+  z-index: 4;
+  right: max(12px, env(safe-area-inset-right));
+  bottom: max(18px, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: auto;
+
+  button {
+    width: 42px;
+    height: 42px;
+    border: 1px solid rgba(255, 255, 255, .28);
+    border-radius: 12px;
+    background: rgba(22, 22, 30, .82);
+    color: #fff;
+    font: 600 25px/1 Arial, sans-serif;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, .35);
+    touch-action: manipulation;
+    cursor: pointer;
+  }
+
+  button:active { transform: scale(.94); }
+}
+
+@media (min-width: 700px) {
+  #zoom-controls { right: 22px; bottom: 22px; }
+}
