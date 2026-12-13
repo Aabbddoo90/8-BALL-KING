@@ -1,0 +1,19 @@
+{
+  "name": "8-ball-king",
+  "version": "0.2.0",
+  "private": true,
+  "scripts": {
+    "build": "parcel build src/index.html -d dist --public-url ./"
+  },
+  "devDependencies": {
+    "parcel-bundler": "1.12.5",
+    "typescript": "3.9.6",
+    "sass": "1.26.10"
+  },
+  "dependencies": {
+    "matter-js": "0.14.2",
+    "poly-decomp": "0.3.0",
+    "seidel": "0.2.4",
+    "stats.js": "0.17.0"
+  }
+}
