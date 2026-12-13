@@ -128,3 +128,35 @@ html, body {
 @media (min-width: 700px) {
   #zoom-controls { right: 22px; bottom: 22px; }
 }
+
+
+/* Keep diagnostic HUDs out of the player-facing game view. */
+#stats,
+#monitor {
+  display: none !important;
+}
+
+html,
+body,
+.container {
+  background: radial-gradient(ellipse at center, #202020 0%, #101010 72%, #080808 100%);
+}
+
+#scene {
+  background: #101010;
+  border: 1px solid rgba(210, 190, 145, .22);
+  border-radius: 8px;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, .42), inset 0 0 0 1px rgba(255, 255, 255, .025);
+}
+
+.header h1 {
+  letter-spacing: .035em;
+  color: #e7e1d5;
+  text-shadow: 0 2px 5px rgba(0, 0, 0, .9);
+}
+
+#zoom-controls button {
+  background: linear-gradient(145deg, rgba(38, 38, 46, .94), rgba(14, 14, 20, .94));
+  border-color: rgba(210, 190, 145, .3);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .08);
+}
