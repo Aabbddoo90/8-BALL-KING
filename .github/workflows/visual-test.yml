@@ -33,6 +33,8 @@ jobs:
         run: |
           python3 -m http.server 4173 --directory dist > /tmp/game-server.log 2>&1 &
           echo $! > /tmp/game-server.pid
+      - name: Verify test script is present
+        run: test -f tests/browser-check.cjs
       - name: Run visual and interaction checks
         run: node tests/browser-check.cjs
       - name: Upload screenshots and report
