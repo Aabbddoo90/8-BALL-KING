@@ -47,6 +47,11 @@ export class Ball implements IShape {
 
   public readonly sensor?: Matter.Body;
 
+  // Render-space smoothing state (physics bodies remain untouched).
+  private visualX = NaN;
+  private visualY = NaN;
+  private lastVisualTime = NaN;
+
   constructor(
     public readonly value: number,  // Ball value 0-15
     public readonly radius: number, // Ball radius in [mm]
@@ -78,6 +83,9 @@ export class Ball implements IShape {
     this.visible = true;
     this.isPocketed = false;
     this.isOutside = false;
+    this.visualX = this.body.position.x;
+    this.visualY = this.body.position.y;
+    this.lastVisualTime = NaN;
     this.ocs = Quaternion.createRandomRotationMatrix();
   }
 
@@ -86,6 +94,9 @@ export class Ball implements IShape {
     this.ocs.m30 = x;
     this.ocs.m31 = y;
     this.ocs.m32 = z;
+    this.visualX = x;
+    this.visualY = y;
+    this.lastVisualTime = NaN;
     Matter.Body.setPosition(this.body, { x, y });
     if (this.value === 0) {
       Matter.Body.setPosition(this.sensor, { x, y });
@@ -118,9 +129,23 @@ export class Ball implements IShape {
    * 
    * speed in [m/s], see https://github.com/liabru/matter-js/issues/179
    */
-  public update(): void {    
-    // Update the ball's position from the physics engine   
-    this.moveTo(this.body.position.x, this.body.position.y, this.radius);
+  public update(time = 0): void {    
+    // Smooth the rendered coordinates between physics ticks, without feeding
+    // interpolated positions back into Matter.js (which would corrupt collisions).
+    const targetX = this.body.position.x;
+    const targetY = this.body.position.y;
+    if (!Number.isFinite(this.visualX) || !Number.isFinite(this.visualY)) {
+      this.visualX = targetX;
+      this.visualY = targetY;
+    }
+    const frameMs = Number.isFinite(this.lastVisualTime) ? Math.max(0, Math.min(50, time - this.lastVisualTime)) : 16.67;
+    this.lastVisualTime = time;
+    const blend = 1 - Math.exp(-frameMs / 10);
+    this.visualX += (targetX - this.visualX) * blend;
+    this.visualY += (targetY - this.visualY) * blend;
+    this.ocs.m30 = this.visualX;
+    this.ocs.m31 = this.visualY;
+    this.ocs.m32 = this.radius;
         
     // Angular velocity; scaling by 100 produces a nuch better rolling effect
     // Rolling angular speed follows the no-slip relation: omega = linear speed / radius.
