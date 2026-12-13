@@ -171,8 +171,15 @@ let dragging = false;
 function updateTouchPointer(e: PointerEvent): void {
   const rect = canvas.getBoundingClientRect();
   if (!rect.width || !rect.height) return;
-  gameView.mouse.position.x = (e.clientX - rect.left) * canvas.width / rect.width;
-  gameView.mouse.position.y = (e.clientY - rect.top) * canvas.height / rect.height;
+  if (window.matchMedia('(orientation: portrait) and (max-width: 900px)').matches) {
+    // The canvas is rotated 90 degrees with its parent: invert that transform
+    // so touch aiming still maps to the correct point on the game surface.
+    gameView.mouse.position.x = (e.clientY - rect.top) * canvas.width / rect.height;
+    gameView.mouse.position.y = (rect.right - e.clientX) * canvas.height / rect.width;
+  } else {
+    gameView.mouse.position.x = (e.clientX - rect.left) * canvas.width / rect.width;
+    gameView.mouse.position.y = (e.clientY - rect.top) * canvas.height / rect.height;
+  }
 }
 
 canvas.addEventListener('pointerdown', (e: PointerEvent) => {
