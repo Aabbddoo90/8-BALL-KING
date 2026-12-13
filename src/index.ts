@@ -160,6 +160,38 @@ gameView.currentAxes = poolTable.ocs;
 
 let dragging = false;
 
+// Translate touch pointers into the Matter mouse coordinates so mobile players
+// can aim and pull/release the cue without relying on synthesized mouse events.
+function updateTouchPointer(e: PointerEvent): void {
+  const rect = canvas.getBoundingClientRect();
+  if (!rect.width || !rect.height) return;
+  gameView.mouse.position.x = (e.clientX - rect.left) * canvas.width / rect.width;
+  gameView.mouse.position.y = (e.clientY - rect.top) * canvas.height / rect.height;
+}
+
+canvas.addEventListener('pointerdown', (e: PointerEvent) => {
+  if (e.pointerType !== 'touch') return;
+  e.preventDefault();
+  updateTouchPointer(e);
+  gameView.mouse.button = 0;
+  if (canvas.setPointerCapture) canvas.setPointerCapture(e.pointerId);
+}, { passive: false });
+
+canvas.addEventListener('pointermove', (e: PointerEvent) => {
+  if (e.pointerType !== 'touch') return;
+  e.preventDefault();
+  updateTouchPointer(e);
+}, { passive: false });
+
+function releaseTouchPointer(e: PointerEvent): void {
+  if (e.pointerType !== 'touch') return;
+  e.preventDefault();
+  updateTouchPointer(e);
+  gameView.mouse.button = -1;
+}
+canvas.addEventListener('pointerup', releaseTouchPointer, { passive: false });
+canvas.addEventListener('pointercancel', releaseTouchPointer, { passive: false });
+
 console.log('Rack:', rack);
 console.log('Viewport transformation:', gameView.getTransform());
 console.log('World bodies:', world);
