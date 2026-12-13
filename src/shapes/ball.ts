@@ -123,7 +123,10 @@ export class Ball implements IShape {
     this.moveTo(this.body.position.x, this.body.position.y, this.radius);
         
     // Angular velocity; scaling by 100 produces a nuch better rolling effect
-    this.omega = 100 * this.body.speed / this.radius;
+    // Rolling angular speed follows the no-slip relation: omega = linear speed / radius.
+    // The previous x100 multiplier made the texture spin unrealistically fast and
+    // destabilized the accumulated quaternion orientation over repeated shots.
+    this.omega = this.body.speed / this.radius;
 
     if (this.body.speed < .01) {
       return;
@@ -144,7 +147,7 @@ export class Ball implements IShape {
     });
 
     const rollAngle = this.omega * dt;
-    const spinAngle = 100 * this.body.angularVelocity * dt;
+    const spinAngle = this.body.angularVelocity * dt;
 
     // Create quaternions for the roll-axis and spin-axis
     const rollAxis = Quaternion.forAxis(v, rollAngle);
