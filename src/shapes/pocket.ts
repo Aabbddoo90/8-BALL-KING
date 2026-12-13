@@ -53,9 +53,24 @@ export class Pocket implements IShape {
   }
   
   public render(vp: Viewport): void {
-    // vp.context.beginPath();
-    // vp.context.arc(0, 0, this.params.radius, 0, Constants.TWO_PI);
-    // vp.context.fillStyle = '#111';
-    // vp.context.fill();
+    const ctx = vp.context;
+    const r = this.params.radius;
+    // Deep pocket well with a soft leather rim; rendered in pocket-local space.
+    const rim = ctx.createRadialGradient(0, 0, r * 0.58, 0, 0, r * 1.12);
+    rim.addColorStop(0, '#020305');
+    rim.addColorStop(0.68, '#080b0d');
+    rim.addColorStop(0.88, '#171d20');
+    rim.addColorStop(1, '#30383b');
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 1.08, 0, Math.PI * 2);
+    ctx.fillStyle = rim;
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.82, 0, Math.PI * 2);
+    ctx.fillStyle = '#030405';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,.72)';
+    ctx.lineWidth = Math.max(2, r * 0.08);
+    ctx.stroke();
   }
 }
