@@ -71,9 +71,9 @@ const ballOptions: Matter.IBodyDefinition = {
   isSensor: false,
   slop: 0,                        // prevents a ball from sinking into other bodies
   friction: 0,
-  frictionAir: .01,
+  frictionAir: .003,
   frictionStatic: .01,
-  restitution: .99,
+  restitution: .94,
   density: 1.7                    // g/cm^3
 };
 const ballRadius = 57.15 / 2;     // mm
@@ -271,7 +271,17 @@ monitor
   Matter.World.remove(world, ball.body);
 })
 .on('outside', (ball: Ball) => {
-  console.log(`Ball ${ball.value} is outside of the pool table`);
+  // Recover a ball that escapes a cushion due to a fast/edge collision.
+  // Keep it just inside the legal playing surface and stop the runaway motion.
+  const radius = ball.radius;
+  const p = ball.body.position;
+  Matter.Body.setPosition(ball.body, {
+    x: Math.max(radius, Math.min(poolTable.width - radius, p.x)),
+    y: Math.max(radius, Math.min(poolTable.length - radius, p.y))
+  });
+  Matter.Body.setVelocity(ball.body, { x: 0, y: 0 });
+  Matter.Body.setAngularVelocity(ball.body, 0);
+  ball.isOutside = false;
 })
 .on('ballision', (balls: Ball[]) => {
   // console.log(`Ball ${balls[0].value} collided with ball ${balls[1].value}`);
@@ -309,7 +319,7 @@ function gameLoop(time = 0) {
         const dx = gameView.mouse.position.x - dragStartX;
         const dy = gameView.mouse.position.y - dragStartY;
         const pull = Math.sqrt(dx * dx + dy * dy);
-        cue.strokeDist = Math.max(0, Math.min(200, pull * 0.75));
+        cue.strokeDist = Math.max(0, Math.min(120, pull * 0.55));
         if (gameView.mouse.button === -1) {
           dragging = false;
           cue.manualControl = false;
