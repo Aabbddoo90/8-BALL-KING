@@ -87,8 +87,19 @@ export class RailCushion implements IShape {
   }
 
   public render(vp: Viewport): void {
-    vp.context.beginPath();
-    vp.context.fillStyle = 'green';
-    vp.context.fill(this.boundary);
+    const ctx = vp.context;
+    // Layered green upholstery with a restrained bevel highlight.
+    const rail = ctx.createLinearGradient(0, 0, 0, Math.max(1, this.params.width || 1));
+    rail.addColorStop(0, '#087d2c');
+    rail.addColorStop(0.18, '#15963a');
+    rail.addColorStop(0.52, '#08752a');
+    rail.addColorStop(0.82, '#04551e');
+    rail.addColorStop(1, '#023b16');
+    ctx.beginPath();
+    ctx.fillStyle = rail;
+    ctx.fill(this.boundary);
+    ctx.strokeStyle = 'rgba(72, 190, 104, .22)';
+    ctx.lineWidth = 2;
+    ctx.stroke(this.boundary);
   }
 }
