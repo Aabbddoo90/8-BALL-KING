@@ -25,6 +25,12 @@ const { Engine, World, Bodies } = Matter;
 const engine = Engine.create();
 const world = engine.world;
 world.gravity.y = 0;
+// Higher solver precision reduces visible jitter and unnatural ball separation
+// during dense rack collisions while retaining smooth real-time performance.
+engine.positionIterations = 8;
+engine.velocityIterations = 8;
+engine.constraintIterations = 4;
+engine.enableSleeping = true;
 
 const canvas = document.getElementById('scene') as HTMLCanvasElement;
 const ctx = canvas.getContext('2d');
@@ -71,9 +77,9 @@ const ballOptions: Matter.IBodyDefinition = {
   isSensor: false,
   slop: 0,                        // prevents a ball from sinking into other bodies
   friction: 0,
-  frictionAir: .003,
+  frictionAir: .006,
   frictionStatic: .01,
-  restitution: .94,
+  restitution: .88,
   density: 1.7                    // g/cm^3
 };
 const ballRadius = 57.15 / 2;     // mm
