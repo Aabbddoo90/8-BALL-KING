@@ -75,10 +75,26 @@ html, body {
   padding: 0;
 }
 
-@media (max-aspect-ratio: 1/1) {
+/* On portrait phones, rotate the complete game viewport into landscape. */
+@media (orientation: portrait) and (max-width: 900px) {
+  .container {
+    position: fixed;
+    width: 100vh;
+    height: 100vw;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%) rotate(90deg);
+    transform-origin: center center;
+  }
+
   #scene {
-    width: 100vw;
-    max-height: none;
+    width: min(100vh, 200vw);
+    max-height: 100vw;
+  }
+
+  #zoom-controls {
+    right: max(12px, env(safe-area-inset-right));
+    bottom: max(12px, env(safe-area-inset-bottom));
   }
 }
 
