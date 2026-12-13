@@ -1,0 +1,45 @@
+name: Visual and gameplay checks
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'tests/**'
+      - '.github/workflows/visual-test.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  browser-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 18
+      - name: Install project
+        run: npm install
+      - name: Build game
+        run: npm run build
+      - name: Install browser
+        run: npx --yes playwright install --with-deps chromium
+      - name: Start game server
+        run: |
+          python3 -m http.server 4173 --directory dist > /tmp/game-server.log 2>&1 &
+          echo $! > /tmp/game-server.pid
+      - name: Run visual and interaction checks
+        run: node tests/browser-check.cjs
+      - name: Upload screenshots and report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: 8-ball-king-visual-evidence
+          path: test-results/
+          if-no-files-found: warn
+          retention-days: 14
